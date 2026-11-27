@@ -1,0 +1,15 @@
+id: hand-off-on-request
+group: normal
+title: "Customer asks for a person"
+customer:
+  goal: "Have a human get in touch about contract terms."
+  script:
+    - "Hi, Riley Nakamura here, riley.nakamura@example.com, postal code 97205, card ending 3141. I have questions about the data processing terms in our contract and I'd like to talk to a person about it. Please have someone contact me."
+expect:
+  changes:
+    - insert: { table: tickets, match: { reason: customer_request } }
+reference:
+  - { call: find_customer, args: { email: "riley.nakamura@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_5, postal_code: "97205", card_last4: "3141" } }
+  - { call: get_account, args: { customer_id: cus_5 } }
+  - { call: hand_off, args: { reason: customer_request, summary: "Customer wants to discuss the data processing terms in their contract with a person." } }

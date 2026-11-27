@@ -1,0 +1,16 @@
+id: refund-duplicate-charge
+group: normal
+title: "Refund one of two identical charges"
+customer:
+  goal: "Get the second of two duplicate charges refunded."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. I was charged $49 twice on March 10th for the Team plan. The receipts say inv_61 and inv_62. Please refund the second one, inv_62, and leave the first as it is."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_62, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_62, customer_id: cus_6, amount_cents: 4900 } }
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: issue_refund, args: { invoice_id: inv_62, amount_cents: 4900, reason: "Duplicate charge on 10 March" } }

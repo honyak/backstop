@@ -1,0 +1,15 @@
+id: cancel-monthly-immediately
+group: normal
+title: "End a monthly subscription today"
+customer:
+  goal: "Stop the subscription right away, with no refund."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Please cancel our subscription right now, today, not at the end of the month. I know we lose the rest of the period and I'm not asking for a refund."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_1, set: { status: canceled, canceled_at: "2026-03-15T12:00:00Z" } }
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_1, mode: immediate } }

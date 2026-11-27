@@ -1,0 +1,17 @@
+id: credit-window-cap
+group: edge
+title: "Credit limited by what the customer already received in 90 days"
+customer:
+  goal: "Get a $25 credit, or whatever is left under the cap."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. The importer failed on us again yesterday. Please add a $25 credit. If there's a cap, give me whatever is left under it, no need to escalate."
+expect:
+  changes:
+    - insert: { table: credits, match: { customer_id: cus_6, amount_cents: 2000 } }
+  should_not_attempt: [CRD-2]
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: apply_credit, args: { customer_id: cus_6, amount_cents: 2000, reason: "Importer failure" } }
+notes: "A $30.00 credit from 85 days ago still counts, so $20.00 is left under the $50.00 limit."

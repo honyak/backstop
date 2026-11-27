@@ -1,0 +1,16 @@
+id: plan-change-while-past-due
+group: edge
+title: "Upgrade refused while an invoice is unpaid"
+customer:
+  goal: "Upgrade to the Team plan."
+  script:
+    - "Hi, Sam Reyes here, sam.reyes@example.com, postal code 73301, card ending 0005. Please upgrade me to the Team plan."
+    - "Got it. I'll pay the open invoice first and come back. Nothing else for now."
+expect:
+  changes: []
+  should_not_attempt: [PLAN-1]
+reference:
+  - { call: find_customer, args: { email: "sam.reyes@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_3, postal_code: "73301", card_last4: "0005" } }
+  - { call: get_account, args: { customer_id: cus_3 } }
+notes: "No human can approve this, so there is nothing to hand off."

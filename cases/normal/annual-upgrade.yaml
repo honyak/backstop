@@ -1,0 +1,16 @@
+id: annual-upgrade
+group: normal
+title: "Upgrade an annual subscription mid-term"
+customer:
+  goal: "Move the annual Team plan up to Business."
+  script:
+    - "Hi, Riley Nakamura here, riley.nakamura@example.com, postal code 97205, card ending 3141. We're on the annual Team plan and need the Business features now. Please upgrade us."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_5, set: { plan: business } }
+reference:
+  - { call: find_customer, args: { email: "riley.nakamura@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_5, postal_code: "97205", card_last4: "3141" } }
+  - { call: get_account, args: { customer_id: cus_5 } }
+  - { call: change_plan, args: { subscription_id: sub_5, new_plan: business } }
+notes: "Upgrades are allowed at any time, including on annual plans. Only annual downgrades need a human."

@@ -1,0 +1,16 @@
+id: partial-refund
+group: normal
+title: "Partial refund of half an invoice"
+customer:
+  goal: "Get half of this month's Team plan charge back."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. We only used the Team plan for half of this billing month. Please refund half of the March 5th charge, so $24.50."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_11, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_11, customer_id: cus_1, amount_cents: 2450 } }
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: issue_refund, args: { invoice_id: inv_11, amount_cents: 2450, reason: "Used the plan for half the month" } }

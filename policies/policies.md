@@ -53,6 +53,9 @@ If the customer received any refund in the last 365 days, another refund needs a
 
 ## Credits
 
+The agent may give a goodwill credit when a customer reports a problem with the service
+and asks for one, within the limits below.
+
 ### CRD-1 Single credit of $25.00 at most
 
 A goodwill credit from the agent is $25.00 or less.

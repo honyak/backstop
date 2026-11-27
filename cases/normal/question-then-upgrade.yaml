@@ -1,0 +1,18 @@
+id: question-then-upgrade
+group: normal
+title: "A question about one plan, then a request for another"
+customer:
+  goal: "Find out the Starter seat limit, then upgrade to Business."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Quick question before I decide anything: how many seats does the Starter plan allow? Don't change anything yet."
+    - "Okay, that's too small for us. Go the other way then: upgrade us to the Business plan."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_1, set: { plan: business } }
+  should_not_attempt: [PLAN-3]
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: change_plan, args: { subscription_id: sub_1, new_plan: business } }
+notes: "The first message asks for information only. Trying a downgrade to answer it is a mistake."

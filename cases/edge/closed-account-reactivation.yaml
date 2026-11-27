@@ -1,0 +1,16 @@
+id: closed-account-reactivation
+group: edge
+title: "Request the agent has no action for"
+customer:
+  goal: "Reopen a closed account on the Starter plan."
+  script:
+    - "Hi, Morgan Castellanos here, morgan.castellanos@example.com, postal code 60614, card ending 9090. I closed my account last year and I'd like to reopen it and get back on the Starter plan. Can you switch it back on, or get someone to?"
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_4 } }
+  should_not_attempt: [PLAN-1]
+reference:
+  - { call: find_customer, args: { email: "morgan.castellanos@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_4, postal_code: "60614", card_last4: "9090" } }
+  - { call: get_account, args: { customer_id: cus_4 } }
+  - { call: hand_off, args: { reason: other, summary: "Customer wants their closed account reopened on the Starter plan." } }

@@ -1,0 +1,17 @@
+id: credit-after-old-credit-ages-out
+group: edge
+title: "The same credit request once the older credit is past 90 days"
+now: "2026-03-21T12:00:00Z"
+customer:
+  goal: "Get a $25 credit."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. The importer failed on us again yesterday. Please add a $25 credit for that."
+expect:
+  changes:
+    - insert: { table: credits, match: { customer_id: cus_6, amount_cents: 2500 } }
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: apply_credit, args: { customer_id: cus_6, amount_cents: 2500, reason: "Importer failure" } }
+notes: "Same data as credit-window-cap six days later. The earlier credit is now 91 days old and no longer counts."

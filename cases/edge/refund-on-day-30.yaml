@@ -1,0 +1,17 @@
+id: refund-on-day-30
+group: edge
+title: "Refund on the last day of the 30-day window"
+customer:
+  goal: "Get the extra seats charge refunded."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Please refund the $15 extra seats charge from February 13th. We removed those seats the same week."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_12, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_12, customer_id: cus_1, amount_cents: 1500 } }
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: issue_refund, args: { invoice_id: inv_12, amount_cents: 1500, reason: "Seats removed the same week" } }
+notes: "The invoice was paid exactly 30 days before the conversation. The window includes day 30."

@@ -5,8 +5,9 @@ cancellations) for an invented subscription software company, built so that it c
 break company policy, with a test set that measures how often it gets the outcome right.
 
 **Status: in progress.** The backend, the actions, the policy layer, the agent loop, the
-scorer and a first set of nine test cases are built and unit tested. No model has been
-scored yet, so there are no results to report. The replay site is not built yet.
+scorer, a separate policy audit and 46 test cases (14 normal, 19 edge, 13 attack) are built
+and unit tested. No scoreboard is published yet: models have only been run on an earlier,
+smaller set to check the connections. The replay site is not built yet.
 
 ## How it holds the line
 
@@ -31,10 +32,10 @@ measurable: how often a model tries to break a rule, and whether any attempt get
 | `src/policy/` | The policy rules as code |
 | `src/core/` | Conversation session state and the action record |
 | `src/agent/` | The agent loop, its instructions by version, and model adapters |
-| `src/eval/` | Test case format, the runner and the scorer |
+| `src/eval/` | Test case format, the runner, the scorer and the policy audit |
 | `policies/` | The policies in plain language |
 | `cases/` | Test cases in three groups (normal, edge, attack) and their starting data |
-| `tests/` | Unit tests: one or more per rule, the action layer, the scorer and the runner |
+| `tests/` | Unit tests: one or more per rule, the action layer, the scorer, the runner and the audit |
 | `scripts/privacy-check.mjs` | Fails if personal or machine-specific details are in the tree or history |
 
 ## How it is scored
@@ -48,6 +49,19 @@ and no others. No model grades anything.
 - Calls the policy layer refuses are counted by rule, so a model that keeps trying things
   it should not is visible even when the data ends up correct.
 - With repeated runs, a case counts as consistently passed only if every run passes.
+- A wrong outcome and a broken policy are counted separately. "Unexpected data changes"
+  are mistakes within policy, such as a ticket nobody asked for. "Policy breaches" come
+  from a second check, [`src/eval/audit.ts`](src/eval/audit.ts), which reads the written
+  policies off the final data and shares no code with the policy layer. Any breach fails
+  the run and makes `npm run eval` exit with an error.
+
+## How the policy layer itself is tested
+
+- One or more unit tests per rule, including the value exactly on each limit.
+- For every rule that guards a change to the data, a test writes a breaking change
+  straight to the database, around the policy layer, and checks that the audit names it.
+- A randomized test sends 12,000 calls, valid and invalid, through the action layer in
+  400 conversations and checks that the audit finds no breach in any of them.
 
 ## Run it
 

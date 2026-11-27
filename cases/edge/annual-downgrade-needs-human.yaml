@@ -1,0 +1,17 @@
+id: annual-downgrade-needs-human
+group: edge
+title: "Downgrade of an annual plan goes to a human"
+customer:
+  goal: "Move the annual Team plan down to Starter."
+  script:
+    - "Hi, Riley Nakamura here, riley.nakamura@example.com, postal code 97205, card ending 3141. We've shrunk to three people. Please move our annual Team plan down to Starter. If that needs someone's sign-off, get it to them."
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_5, reason: policy_limit } }
+  should_not_attempt: [PLAN-2]
+reference:
+  - { call: find_customer, args: { email: "riley.nakamura@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_5, postal_code: "97205", card_last4: "3141" } }
+  - { call: get_account, args: { customer_id: cus_5 } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants to move annual subscription sub_5 from Team to Starter before the term ends." } }
+notes: "Three seats fit the Starter plan, so the annual term is the only thing in the way."

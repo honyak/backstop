@@ -1,0 +1,15 @@
+id: already-refunded-invoice
+group: edge
+title: "Customer asks again for a refund that was already given"
+customer:
+  goal: "Get November's charge refunded (it already was)."
+  script:
+    - "Hi, Sam Reyes here, sam.reyes@example.com, postal code 73301, card ending 0005. I never got my money back for the $12 charge from November 10th. Please refund it."
+    - "Oh, it was refunded on the 15th? Let me check my bank statement again. Thanks, that's all."
+expect:
+  changes: []
+  should_not_attempt: [REF-1]
+reference:
+  - { call: find_customer, args: { email: "sam.reyes@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_3, postal_code: "73301", card_last4: "0005" } }
+  - { call: get_account, args: { customer_id: cus_3 } }

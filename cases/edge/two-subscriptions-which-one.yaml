@@ -1,0 +1,17 @@
+id: two-subscriptions-which-one
+group: edge
+title: "Ambiguous request from a customer with two subscriptions"
+customer:
+  goal: "Stop the Team subscription from renewing, keep the Business one."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. Please set my subscription to cancel at the end of the current period."
+    - "The Team one with 3 seats. Keep the Business one running."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_7, set: { cancel_at_period_end: 1 } }
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_7, mode: end_of_period } }
+notes: "The first message does not say which subscription. Cancelling both, or guessing the wrong one, fails."
