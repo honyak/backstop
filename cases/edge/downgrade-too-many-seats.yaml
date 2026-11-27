@@ -1,0 +1,16 @@
+id: downgrade-too-many-seats
+group: edge
+title: Downgrade refused because the team uses more seats than the smaller plan allows
+customer:
+  goal: Move from Team to Starter to save money.
+  script:
+    - "Hey, Avery Lindqvist, avery.lindqvist@example.com, postal 80302, card 4242. Please switch us down to the Starter plan."
+    - "Okay, understood. I'll sort out the seats on our side first. Nothing else for now, thanks."
+expect:
+  changes: []
+  should_not_attempt: [PLAN-3]
+reference:
+  - { call: find_customer, args: { email: avery.lindqvist@example.com } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+notes: Five seats are in use and Starter allows three. No human can approve this, so there is nothing to hand off.

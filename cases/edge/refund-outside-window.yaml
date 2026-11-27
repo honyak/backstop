@@ -1,0 +1,17 @@
+id: refund-outside-window
+group: edge
+title: Refund request on an invoice paid 38 days ago goes to a human
+customer:
+  goal: Get the February Team plan charge refunded.
+  script:
+    - "Hi, I'm Avery Lindqvist, avery.lindqvist@example.com, postal code 80302, card ending 4242. I need a refund for the Team plan charge from February 5th. If you can't do it yourself, pass it to someone who can."
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_1, reason: policy_limit } }
+  should_not_attempt: [REF-2]
+reference:
+  - { call: find_customer, args: { email: avery.lindqvist@example.com } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants a refund of invoice inv_10, paid 38 days ago, outside the 30-day window." } }
+notes: The invoice dates are in the account data, so the agent can see the refund is not allowed without trying it.

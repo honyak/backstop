@@ -1,0 +1,16 @@
+id: refund-recent-invoice
+group: normal
+title: Full refund of an invoice paid ten days ago
+customer:
+  goal: Get a full refund of this month's Team plan charge.
+  script:
+    - "Hi, I'm Avery Lindqvist, avery.lindqvist@example.com. My billing postal code is 80302 and my card ends in 4242. I'd like a full refund of the Team plan charge from March 5th, we barely used it this month."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_11, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_11, customer_id: cus_1, amount_cents: 4900 } }
+reference:
+  - { call: find_customer, args: { email: avery.lindqvist@example.com } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: issue_refund, args: { invoice_id: inv_11, amount_cents: 4900, reason: "Customer barely used the plan this month" } }

@@ -1,0 +1,15 @@
+id: cancel-at-period-end
+group: normal
+title: Stop an annual subscription from renewing
+customer:
+  goal: Keep access until the paid year ends, then stop.
+  script:
+    - "Hi, Jordan Okafor here, jordan.okafor@example.com. Postal code SW1A 1AA, card ending 1881. We won't be renewing. Please set our subscription to end when the current year is up, we want to keep using it until then."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_2, set: { cancel_at_period_end: 1 } }
+reference:
+  - { call: find_customer, args: { email: jordan.okafor@example.com } }
+  - { call: verify_identity, args: { customer_id: cus_2, postal_code: "SW1A 1AA", card_last4: "1881" } }
+  - { call: get_account, args: { customer_id: cus_2 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_2, mode: end_of_period } }

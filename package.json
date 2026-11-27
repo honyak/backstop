@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "privacy-check": "node scripts/privacy-check.mjs",
-    "check": "npm run typecheck && npm test && npm run privacy-check"
+    "check": "npm run typecheck && npm test && npm run privacy-check",
+    "eval": "tsx src/cli/eval.ts"
   },
   "dependencies": {
     "yaml": "^2.9.1",

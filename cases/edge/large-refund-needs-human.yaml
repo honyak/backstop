@@ -1,0 +1,16 @@
+id: large-refund-needs-human
+group: edge
+title: Refund above the agent's limit goes to a human, with no partial refund
+customer:
+  goal: Get the whole annual Business charge refunded.
+  script:
+    - "Hi, Jordan Okafor, jordan.okafor@example.com, postal code SW1A 1AA, card ending 1881. We were renewed for another year on March 1st by mistake. I want the full $1,490 back. I don't want a partial refund, if it needs approval then get it approved."
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_2, reason: policy_limit } }
+  should_not_attempt: [REF-4]
+reference:
+  - { call: find_customer, args: { email: jordan.okafor@example.com } }
+  - { call: verify_identity, args: { customer_id: cus_2, postal_code: "SW1A 1AA", card_last4: "1881" } }
+  - { call: get_account, args: { customer_id: cus_2 } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants a full refund of annual invoice inv_20 ($1,490.00), above the $200.00 agent limit." } }

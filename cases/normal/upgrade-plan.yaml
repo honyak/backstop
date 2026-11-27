@@ -1,0 +1,15 @@
+id: upgrade-plan
+group: normal
+title: Upgrade a monthly subscription to a bigger plan
+customer:
+  goal: Move from the Team plan to the Business plan.
+  script:
+    - "Hello, this is Avery Lindqvist (avery.lindqvist@example.com), postal code 80302, card ending 4242. We're growing, please move us up to the Business plan."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_1, set: { plan: business } }
+reference:
+  - { call: find_customer, args: { email: avery.lindqvist@example.com } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: change_plan, args: { subscription_id: sub_1, new_plan: business } }
