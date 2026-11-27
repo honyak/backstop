@@ -8,6 +8,8 @@ export interface OpenAICompatibleOptions {
   /** Extra fields merged into every request body, for server-specific settings. */
   extraBody?: Record<string, unknown>;
   timeoutMs?: number;
+  /** Most tokens the model may write in one reply. */
+  maxTokens?: number;
 }
 
 interface WireToolCall {
@@ -64,6 +66,9 @@ export function openAICompatible(options: OpenAICompatibleOptions): ModelAdapter
         body: JSON.stringify({
           model: options.model,
           temperature: 0,
+          // A cap on each reply, so a model that starts repeating itself cannot run on
+          // until its context is full.
+          max_tokens: options.maxTokens ?? 1500,
           messages: toWire(request.system, request.messages),
           ...(request.tools.length > 0 && {
             tools: request.tools.map((t) => ({
