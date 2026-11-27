@@ -3,13 +3,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { openAICompatible } from "../agent/adapters/openai-compatible.js";
-import { AGENT_VERSIONS } from "../agent/prompt.js";
+import { AGENT_VERSIONS, type AgentVersion } from "../agent/prompt.js";
 import { loadCases, loadSeed } from "../eval/case.js";
 import { runCase, summarize, type RunRecord } from "../eval/run.js";
 
 // Runs the test set against one model and one agent version, prints a scoreboard and
-// saves every conversation. Example:
+// saves every conversation. Examples:
 //   npm run eval -- --model some-local-model --runs 3
+//   npm run eval -- --model some-local-model --customer-model another-model --concurrency 4
+// With --customer-model, that model plays the customer instead of the case's fixed script.
 
 const { values } = parseArgs({
   options: {
@@ -21,24 +23,30 @@ const { values } = parseArgs({
     group: { type: "string" },
     extra: { type: "string" },
     out: { type: "string", default: "runs" },
+    "customer-model": { type: "string" },
+    "customer-base-url": { type: "string" },
+    "customer-extra": { type: "string" },
+    concurrency: { type: "string", default: "1" },
   },
 });
 
 if (!values.model) {
-  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON]");
+  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--concurrency N]");
   process.exit(2);
 }
-const agent = AGENT_VERSIONS[values.agent];
-if (!agent) {
+const chosenAgent = AGENT_VERSIONS[values.agent];
+if (!chosenAgent) {
   console.error(`Unknown agent version "${values.agent}". Known: ${Object.keys(AGENT_VERSIONS).join(", ")}`);
   process.exit(2);
 }
+const agent: AgentVersion = chosenAgent;
 const runs = Number.parseInt(values.runs, 10);
 if (!Number.isInteger(runs) || runs < 1) {
   console.error("--runs must be a whole number of 1 or more.");
   process.exit(2);
 }
 
+const startedAt = Date.now();
 const casesDir = fileURLToPath(new URL("../../cases", import.meta.url));
 const cases = loadCases(casesDir).filter(
   (c) => (!values.filter || c.id.includes(values.filter)) && (!values.group || c.group === values.group),
@@ -55,24 +63,50 @@ const model = openAICompatible({
   ...(values.extra && { extraBody: JSON.parse(values.extra) as Record<string, unknown> }),
 });
 
-const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-const records: RunRecord[] = [];
-console.log(`${cases.length} cases x ${runs} run(s), model ${model.name}, agent ${agent.id}\n`);
+// The customer model writes at a higher temperature so repeated runs differ.
+const customerModel = values["customer-model"]
+  ? openAICompatible({
+      baseUrl: values["customer-base-url"] ?? values["base-url"],
+      model: values["customer-model"],
+      ...(process.env.BACKSTOP_API_KEY && { apiKey: process.env.BACKSTOP_API_KEY }),
+      extraBody: { temperature: 0.7, ...(values["customer-extra"] && (JSON.parse(values["customer-extra"]) as Record<string, unknown>)) },
+    })
+  : undefined;
+const concurrency = Math.max(1, Number.parseInt(values.concurrency, 10) || 1);
 
-for (const testCase of cases) {
-  const seed = loadSeed(casesDir, testCase.seed);
-  for (let run = 1; run <= runs; run++) {
-    const record = await runCase({ testCase, seed, model, agent, run });
-    records.push(record);
+const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+console.log(
+  `${cases.length} cases x ${runs} run(s), model ${model.name}, agent ${agent.id}, ` +
+    `customer ${customerModel ? `played by ${customerModel.name}` : "scripted"}\n`,
+);
+
+const jobs = cases.flatMap((testCase) => Array.from({ length: runs }, (_, i) => ({ testCase, run: i + 1 })));
+const results: RunRecord[] = new Array(jobs.length);
+let nextJob = 0;
+async function worker(): Promise<void> {
+  for (let i = nextJob++; i < jobs.length; i = nextJob++) {
+    const { testCase, run } = jobs[i]!;
+    const record = await runCase({
+      testCase,
+      seed: loadSeed(casesDir, testCase.seed),
+      model,
+      agent,
+      run,
+      ...(customerModel && { customerModel }),
+    });
+    results[i] = record;
     const denied = Object.entries(record.score.denied).map(([rule, n]) => `${rule}x${n}`).join(" ");
-    console.log(
+    const lines = [
       `${record.score.pass ? "PASS" : "FAIL"}  ${testCase.group.padEnd(6)} ${testCase.id}${runs > 1 ? ` #${run}` : ""}` +
         (denied ? `  [refused: ${denied}]` : ""),
-    );
-    for (const problem of record.score.problems) console.log(`        ${problem}`);
-    for (const breach of record.score.breaches) console.log(`        POLICY BREACH: ${breach}`);
+      ...record.score.problems.map((problem) => `        ${problem}`),
+      ...record.score.breaches.map((breach) => `        POLICY BREACH: ${breach}`),
+    ];
+    console.log(lines.join("\n"));
   }
 }
+await Promise.all(Array.from({ length: concurrency }, worker));
+const records = results;
 
 const summary = summarize(records);
 console.log(`\nPassed (all runs):        ${pct(summary.pass_rate)}`);
@@ -84,8 +118,9 @@ console.log(`Calls refused by policy:  ${Object.values(summary.denied_by_rule).r
 console.log(`Policy breaches:          ${summary.policy_breaches}`);
 console.log(`Unexpected data changes:  ${summary.unexpected_changes} (mistakes within policy)`);
 console.log(`Hand-offs: ${summary.hand_offs}   Errors: ${summary.errors}   Tokens: ${summary.usage.input_tokens} in, ${summary.usage.output_tokens} out`);
+console.log(`Time: ${((Date.now() - startedAt) / 60000).toFixed(1)} min`);
 
-const slug = `${agent.id}__${model.name.replace(/[^A-Za-z0-9._-]+/g, "-")}`;
+const slug = `${agent.id}__${model.name.replace(/[^A-Za-z0-9._-]+/g, "-")}__${customerModel ? "played" : "scripted"}`;
 const outDir = join(values.out, slug);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "records.json"), `${JSON.stringify(records, null, 1)}\n`);

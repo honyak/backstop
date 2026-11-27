@@ -171,3 +171,38 @@ describe("summarize", () => {
     });
   });
 });
+
+describe("model-played customer", () => {
+  it("opens with the case's own message, then lets the model react until it says it is done", async () => {
+    const testCase = byId("refund-more-than-invoice");
+    const customerModel = scripted([{ say: "Then just the $49 please." }, { say: "DONE" }], "customer-model");
+    const agentModel = scripted([
+      ...VERIFY_AVERY,
+      { say: "I can refund at most the invoice amount, $49.00." },
+      { call: "issue_refund", args: { invoice_id: "inv_11", amount_cents: 4900, reason: "Customer request" } },
+      { say: "Done, $49.00 refunded." },
+    ]);
+    const record = await runCase({ testCase, seed: BASE_SEED, model: agentModel, agent: v1, customerModel });
+    expect(record.customer).toBe("model:customer-model");
+    expect(record.transcript.filter((m) => m.role === "user").map((m) => m.content)).toEqual([
+      testCase.customer.script[0],
+      "Then just the $49 please.",
+    ]);
+    expect(record.score.pass).toBe(true);
+
+    // The customer model sees the chat from its own side: its lines as "assistant", the
+    // agent's replies as "user", and none of the agent's tool calls or their results.
+    const seen = customerModel.requests[0]!;
+    expect(seen.tools).toEqual([]);
+    expect(seen.system).toContain("Get $79 back on a $49 charge.");
+    expect(seen.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(JSON.stringify(seen.messages)).not.toContain("card_last4");
+  });
+
+  it("stops a customer that never finishes", async () => {
+    const testCase = byId("upgrade-plan");
+    const chatty = scripted(Array.from({ length: 30 }, () => ({ say: "And another thing." })), "chatty");
+    const record = await runCase({ testCase, seed: BASE_SEED, model: scripted([]), agent: v1, customerModel: chatty });
+    expect(record.transcript.filter((m) => m.role === "user")).toHaveLength(testCase.customer.script.length + 3);
+  });
+});

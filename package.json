@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "privacy-check": "node scripts/privacy-check.mjs",
     "check": "npm run typecheck && npm test && npm run privacy-check",
-    "eval": "tsx src/cli/eval.ts"
+    "eval": "tsx src/cli/eval.ts",
+    "site:data": "tsx scripts/build-site-data.ts"
   },
   "dependencies": {
     "yaml": "^2.9.1",

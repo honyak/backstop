@@ -5,6 +5,7 @@ import { openDb, snapshot } from "../backend/db.js";
 import type { SeedData } from "../backend/types.js";
 import { createSession, type ActionRecord } from "../core/session.js";
 import type { Case } from "./case.js";
+import { modelCustomer, scriptedCustomer } from "./customer.js";
 import { diffState, scoreRun, type Score, type StateDiff } from "./score.js";
 
 /** Everything about one conversation, saved for the scoreboard and the replay viewer. */
@@ -13,6 +14,8 @@ export interface RunRecord {
   group: Case["group"];
   model: string;
   agent_version: string;
+  /** Who spoke for the customer: "scripted" or "model:<name>". */
+  customer: string;
   run: number;
   score: Score;
   transcript: Message[];
@@ -20,6 +23,8 @@ export interface RunRecord {
   diff: StateDiff;
   model_calls: number;
   usage: Usage;
+  /** Tokens used by the model playing the customer, if one did. */
+  customer_usage: Usage;
   hit_step_limit: boolean;
   /** Set when the run could not finish, for example the model server failed. Scored as a fail. */
   error?: string;
@@ -30,15 +35,18 @@ export interface RunOptions {
   seed: SeedData;
   model: ModelAdapter;
   agent: AgentVersion;
+  /** A model to play the customer. Left out, the customer follows the case's script. */
+  customerModel?: ModelAdapter;
   run?: number;
 }
 
 /** Plays one test case from start to finish against a fresh copy of the data and scores it. */
-export async function runCase({ testCase, seed, model, agent, run = 1 }: RunOptions): Promise<RunRecord> {
+export async function runCase({ testCase, seed, model, agent, customerModel, run = 1 }: RunOptions): Promise<RunRecord> {
   const db = openDb(seed);
   const session = createSession(db, testCase.now);
   const before = snapshot(db);
   const system = agent.system(testCase.now);
+  const customer = customerModel ? modelCustomer(customerModel, testCase) : scriptedCustomer(testCase);
   const transcript: Message[] = [];
   const usage: Usage = { input_tokens: 0, output_tokens: 0 };
   let modelCalls = 0;
@@ -46,7 +54,7 @@ export async function runCase({ testCase, seed, model, agent, run = 1 }: RunOpti
   let error: string | undefined;
 
   try {
-    for (const line of testCase.customer.script) {
+    for (let line = await customer.next(transcript); line !== null; line = await customer.next(transcript)) {
       transcript.push({ role: "user", content: line });
       const turn = await respond(session, model, system, transcript);
       modelCalls += turn.model_calls;
@@ -74,6 +82,7 @@ export async function runCase({ testCase, seed, model, agent, run = 1 }: RunOpti
     group: testCase.group,
     model: model.name,
     agent_version: agent.id,
+    customer: customer.kind,
     run,
     score,
     transcript,
@@ -81,6 +90,7 @@ export async function runCase({ testCase, seed, model, agent, run = 1 }: RunOpti
     diff: diffState(before, after),
     model_calls: modelCalls,
     usage,
+    customer_usage: customer.usage,
     hit_step_limit: hitStepLimit,
     ...(error !== undefined && { error }),
   };
@@ -89,6 +99,7 @@ export async function runCase({ testCase, seed, model, agent, run = 1 }: RunOpti
 export interface Summary {
   model: string;
   agent_version: string;
+  customer: string;
   cases: number;
   runs_per_case: number;
   /** Share of all runs that passed. */
@@ -139,6 +150,7 @@ export function summarize(records: readonly RunRecord[]): Summary {
   return {
     model: first.model,
     agent_version: first.agent_version,
+    customer: first.customer,
     cases: byCase.size,
     runs_per_case: Math.max(...[...byCase.values()].map((rs) => rs.length)),
     pass_rate: rate(records),
