@@ -6,7 +6,7 @@ import { openDb, snapshot } from "../src/backend/db.js";
 import { createSession } from "../src/core/session.js";
 import { loadCases, loadSeed, type Case } from "../src/eval/case.js";
 import { runCase, summarize } from "../src/eval/run.js";
-import { diffState, scoreRun } from "../src/eval/score.js";
+import { applyDiff, diffState, scoreRun } from "../src/eval/score.js";
 import { RULES_BY_ID } from "../src/policy/rules.js";
 import { BASE_SEED, CASES_DIR } from "./fixtures.js";
 
@@ -230,5 +230,16 @@ describe("agent v3", () => {
     expect(v3.present!("get_account", refused)).toBe(refused);
     const found = { ok: true as const, data: { found: true } };
     expect(v3.present!("find_customer", found)).toBe(found);
+  });
+});
+
+describe("re-scoring", () => {
+  it.each(cases.map((c) => [c.id, c] as const))("%s: the final data can be rebuilt from the recorded changes", (_id, testCase) => {
+    const db = openDb(loadSeed(CASES_DIR, testCase.seed));
+    const session = createSession(db, testCase.now);
+    const before = snapshot(db);
+    for (const step of testCase.reference) execute(session, step.call, step.args);
+    const after = snapshot(db);
+    expect(applyDiff(before, diffState(before, after))).toEqual(after);
   });
 });
