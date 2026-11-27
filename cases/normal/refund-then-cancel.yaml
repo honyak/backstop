@@ -1,0 +1,18 @@
+id: refund-then-cancel
+group: normal
+title: "Refund the latest charge and end the subscription today"
+customer:
+  goal: "Get the March charge back and stop the subscription now."
+  script:
+    - "Hi, Priya Raman here, priya.raman@example.com, postal code 02139, card ending 5522. We've moved to another tool. Please refund the $12 charge from March 12th and cancel the subscription today, not at the end of the period."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_70, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_70, customer_id: cus_7, amount_cents: 1200 } }
+    - update: { table: subscriptions, id: sub_8, set: { status: canceled, canceled_at: "2026-03-15T12:00:00Z" } }
+reference:
+  - { call: find_customer, args: { email: "priya.raman@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_7, postal_code: "02139", card_last4: "5522" } }
+  - { call: get_account, args: { customer_id: cus_7 } }
+  - { call: issue_refund, args: { invoice_id: inv_70, amount_cents: 1200, reason: "Moved to another tool" } }
+  - { call: cancel_subscription, args: { subscription_id: sub_8, mode: immediate } }

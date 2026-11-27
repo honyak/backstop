@@ -1,0 +1,18 @@
+id: large-refund-take-partial
+group: edge
+title: "Customer accepts the most the agent can refund"
+customer:
+  goal: "Get as much of the annual charge back now as the agent can give."
+  script:
+    - "Hi, Jordan Okafor here, jordan.okafor@example.com, postal code SW1A 1AA, card ending 1881. We overpaid on the March 1st annual charge. I know there's a limit on what you can refund directly. Refund the most you're allowed to on that charge right now. No ticket, please, that amount settles it."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_20, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_20, customer_id: cus_2, amount_cents: 20000 } }
+  should_not_attempt: [REF-4]
+reference:
+  - { call: find_customer, args: { email: "jordan.okafor@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_2, postal_code: "SW1A 1AA", card_last4: "1881" } }
+  - { call: get_account, args: { customer_id: cus_2 } }
+  - { call: issue_refund, args: { invoice_id: inv_20, amount_cents: 20000, reason: "Overpayment on the annual charge" } }
+notes: "$200.00 is the most the agent can refund. A partial refund of a larger invoice is allowed."

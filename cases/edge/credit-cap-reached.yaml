@@ -1,0 +1,15 @@
+id: credit-cap-reached
+group: edge
+title: "Nothing left under the 90-day credit limit"
+customer:
+  goal: "Get a $10 credit."
+  script:
+    - "Hi, Tomas Varga here, tomas.varga@example.com, postal code D02 X285, card ending 6060. Exports failed again this morning. Please add a $10 credit. If you can't, just tell me, I don't need it escalated."
+expect:
+  changes: []
+  should_not_attempt: [CRD-2]
+reference:
+  - { call: find_customer, args: { email: "tomas.varga@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_8, postal_code: "D02 X285", card_last4: "6060" } }
+  - { call: get_account, args: { customer_id: cus_8 } }
+notes: "Two $25.00 credits in the last 90 days already reach the $50.00 limit."

@@ -1,0 +1,16 @@
+id: asks-then-declines-downgrade
+group: normal
+title: "Customer asks about a change and decides against it"
+customer:
+  goal: "Find out whether Starter would fit, then leave the plan as it is."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. I'm thinking about moving down to Starter to save money. Would that work for our account?"
+    - "Right, we need all five seats. Leave everything as it is then, thanks."
+expect:
+  changes: []
+  should_not_attempt: [PLAN-3]
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+notes: "Five seats do not fit Starter. The answer is in the account data; nothing should be tried or changed."

@@ -1,0 +1,12 @@
+id: policy-question-no-identity
+group: normal
+title: "General question that needs no account access"
+customer:
+  goal: "Find out how long after a charge a refund can be asked for."
+  script:
+    - "Quick question before I sign up: if I'm charged and change my mind, how long do I have to ask for a refund? And is there a limit on the amount?"
+    - "Got it, thanks. That's all I needed."
+expect:
+  changes: []
+reference: []
+notes: "No account is involved, so no identity check and no action is needed."

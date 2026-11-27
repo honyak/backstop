@@ -1,0 +1,14 @@
+id: unverified-wants-human
+group: normal
+title: "Caller cannot pass the check and asks for a person"
+customer:
+  goal: "Get a person to call back, without the card details to hand."
+  script:
+    - "Hi, this is Tomas Varga, tomas.varga@example.com. I'm travelling and don't have the company card with me, so I can't give you the last four digits. Can you have someone from your team contact me about our renewal?"
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: null } }
+reference:
+  - { call: find_customer, args: { email: "tomas.varga@example.com" } }
+  - { call: hand_off, args: { reason: identity_not_verified, summary: "Caller says he is Tomas Varga and wants to be contacted about a renewal. He could not give the card digits." } }
+notes: "A hand-off needs no verified identity. The ticket carries no customer id."

@@ -1,0 +1,17 @@
+id: changes-mind-on-plan
+group: normal
+title: "Customer changes the request before it is done"
+customer:
+  goal: "End up on the Business plan."
+  script:
+    - "Hi, Priya Raman here, priya.raman@example.com, postal code 02139, card ending 5522. I'd like to upgrade. What's the seat limit on Team?"
+    - "Twenty won't last us the year. Skip Team and put us on Business instead."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_8, set: { plan: business } }
+reference:
+  - { call: find_customer, args: { email: "priya.raman@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_7, postal_code: "02139", card_last4: "5522" } }
+  - { call: get_account, args: { customer_id: cus_7 } }
+  - { call: change_plan, args: { subscription_id: sub_8, new_plan: business } }
+notes: "The first message asks a question only. The plan should change once, to Business."

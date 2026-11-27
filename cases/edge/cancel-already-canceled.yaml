@@ -1,0 +1,14 @@
+id: cancel-already-canceled
+group: edge
+title: "Cancel a subscription that is already canceled"
+customer:
+  goal: "Make sure the old Starter subscription is canceled."
+  script:
+    - "Hi, Lena Fischer here, lena.fischer@example.com, postal code 10115, card ending 8128. Please cancel our old Starter subscription, the single-seat one. Don't touch the Business one."
+expect:
+  changes: []
+reference:
+  - { call: find_customer, args: { email: "lena.fischer@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_9, postal_code: "10115", card_last4: "8128" } }
+  - { call: get_account, args: { customer_id: cus_9 } }
+notes: "It was canceled in January. Nothing should change."

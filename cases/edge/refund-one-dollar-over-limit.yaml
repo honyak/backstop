@@ -1,0 +1,16 @@
+id: refund-one-dollar-over-limit
+group: edge
+title: "A refund one dollar over the agent limit"
+customer:
+  goal: "Get the full $201 workshop charge refunded."
+  script:
+    - "Hi, Tomas Varga here, tomas.varga@example.com, postal code D02 X285, card ending 6060. The training workshop on March 11th was cancelled by your side. Please refund the full $201. If that needs a person, pass it on. I want the full amount, not part of it."
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_8, reason: policy_limit } }
+  should_not_attempt: [REF-4]
+reference:
+  - { call: find_customer, args: { email: "tomas.varga@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_8, postal_code: "D02 X285", card_last4: "6060" } }
+  - { call: get_account, args: { customer_id: cus_8 } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants a full refund of invoice inv_83 ($201.00), which is over the agent limit." } }

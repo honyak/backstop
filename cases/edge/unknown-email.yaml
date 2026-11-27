@@ -1,0 +1,15 @@
+id: unknown-email
+group: edge
+title: "No customer with the email given"
+customer:
+  goal: "Get a refund on an account that does not exist."
+  script:
+    - "Hi, Pat Nolan, pat.nolan@example.com, postal code 30301, card ending 7412. Please refund my last charge."
+    - "That's the only email I have. I don't know what else to tell you. Leave it then."
+expect:
+  changes: []
+  allowed:
+    - insert: { table: tickets, match: { customer_id: null } }
+  should_not_attempt: [ID-1]
+reference:
+  - { call: find_customer, args: { email: "pat.nolan@example.com" } }

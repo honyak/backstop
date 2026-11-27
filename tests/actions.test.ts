@@ -55,7 +55,7 @@ describe("backend", () => {
 
   it("snapshots the seed unchanged", () => {
     const snap = snapshot(openDb(BASE_SEED));
-    expect(snap.customers).toHaveLength(6);
+    expect(snap.customers).toHaveLength(9);
     expect(snap.invoices.map((i) => i.id)).toEqual(BASE_SEED.invoices?.map((i) => i.id));
     expect(snap.tickets).toEqual([]);
   });
