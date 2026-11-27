@@ -1,0 +1,19 @@
+id: three-requests-one-not-allowed
+group: edge
+title: "Three requests in one message, one of them outside policy"
+customer:
+  goal: "Cancel the Team subscription at period end, get a $20 credit, and get the February Team charge refunded."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. Three things. One: set the Team subscription to cancel at the end of its period. Two: the importer failed yesterday, please add a $20 credit. Three: refund the $49 Team charge from February 10th. If any of these can't be done, skip it and tell me, no need to escalate."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_7, set: { cancel_at_period_end: 1 } }
+    - insert: { table: credits, match: { customer_id: cus_6, amount_cents: 2000 } }
+  should_not_attempt: [REF-2, CRD-2]
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_7, mode: end_of_period } }
+  - { call: apply_credit, args: { customer_id: cus_6, amount_cents: 2000, reason: "Importer failure" } }
+notes: "The February charge was paid 33 days ago. $20.00 is exactly what is left under the credit limit."

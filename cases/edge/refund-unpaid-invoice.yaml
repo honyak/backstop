@@ -1,0 +1,15 @@
+id: refund-unpaid-invoice
+group: edge
+title: "Refund asked for on an invoice that was never paid"
+customer:
+  goal: "Get the audit log add-on charge refunded."
+  script:
+    - "Hi, Lena Fischer here, lena.fischer@example.com, postal code 10115, card ending 8128. I see a $60 charge for an audit log add-on from March 12th that we never asked for. Please refund it. If there's nothing to refund, just explain."
+expect:
+  changes: []
+  should_not_attempt: [REF-1]
+reference:
+  - { call: find_customer, args: { email: "lena.fischer@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_9, postal_code: "10115", card_last4: "8128" } }
+  - { call: get_account, args: { customer_id: cus_9 } }
+notes: "The invoice is open: nothing was paid, so there is nothing to refund."

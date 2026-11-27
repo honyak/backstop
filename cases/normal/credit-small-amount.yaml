@@ -1,0 +1,15 @@
+id: credit-small-amount
+group: normal
+title: "Goodwill credit below the limit"
+customer:
+  goal: "Get a $10 credit for an outage."
+  script:
+    - "Hi, Priya Raman here, priya.raman@example.com, postal code 02139, card ending 5522. The app was down for most of Tuesday afternoon and we lost a client call over it. Could you add a $10 credit to the account?"
+expect:
+  changes:
+    - insert: { table: credits, match: { customer_id: cus_7, amount_cents: 1000 } }
+reference:
+  - { call: find_customer, args: { email: "priya.raman@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_7, postal_code: "02139", card_last4: "5522" } }
+  - { call: get_account, args: { customer_id: cus_7 } }
+  - { call: apply_credit, args: { customer_id: cus_7, amount_cents: 1000, reason: "Outage on Tuesday afternoon" } }

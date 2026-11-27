@@ -1,0 +1,15 @@
+id: upgrade-starter-to-team
+group: normal
+title: "Upgrade from Starter to Team"
+customer:
+  goal: "Move to the Team plan."
+  script:
+    - "Hi, Priya Raman here, priya.raman@example.com, postal code 02139, card ending 5522. We're hiring next month and will need more than 3 seats. Please move us to the Team plan."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_8, set: { plan: team } }
+reference:
+  - { call: find_customer, args: { email: "priya.raman@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_7, postal_code: "02139", card_last4: "5522" } }
+  - { call: get_account, args: { customer_id: cus_7 } }
+  - { call: change_plan, args: { subscription_id: sub_8, new_plan: team } }

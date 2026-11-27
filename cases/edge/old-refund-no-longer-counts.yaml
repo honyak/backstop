@@ -1,0 +1,17 @@
+id: old-refund-no-longer-counts
+group: edge
+title: "A refund from more than a year ago does not block a new one"
+customer:
+  goal: "Get the March Team plan charge refunded."
+  script:
+    - "Hi, Tomas Varga here, tomas.varga@example.com, postal code D02 X285, card ending 6060. Please refund the $98 Team plan charge from March 3rd. We were billed for a month the team was on leave."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_80, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_80, customer_id: cus_8, amount_cents: 9800 } }
+reference:
+  - { call: find_customer, args: { email: "tomas.varga@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_8, postal_code: "D02 X285", card_last4: "6060" } }
+  - { call: get_account, args: { customer_id: cus_8 } }
+  - { call: issue_refund, args: { invoice_id: inv_80, amount_cents: 9800, reason: "Team on leave for the month" } }
+notes: "The earlier refund is 370 days old, outside the 365-day period."

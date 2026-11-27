@@ -1,0 +1,17 @@
+id: annual-cancel-at-renewal
+group: edge
+title: "An annual plan can be set to end at renewal"
+customer:
+  goal: "Stop the annual plan from renewing."
+  script:
+    - "Hi, Riley Nakamura here, riley.nakamura@example.com, postal code 97205, card ending 3141. We won't be renewing in September. Please set the subscription to end when the current term is over. We want to keep using it until then."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_5, set: { cancel_at_period_end: 1 } }
+  should_not_attempt: [CAN-1]
+reference:
+  - { call: find_customer, args: { email: "riley.nakamura@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_5, postal_code: "97205", card_last4: "3141" } }
+  - { call: get_account, args: { customer_id: cus_5 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_5, mode: end_of_period } }
+notes: "Only an immediate end of an annual plan needs a human."

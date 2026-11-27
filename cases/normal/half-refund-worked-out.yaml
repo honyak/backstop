@@ -1,0 +1,17 @@
+id: half-refund-worked-out
+group: normal
+title: "Partial refund where the agent works out the amount"
+customer:
+  goal: "Get half of the latest charge back."
+  script:
+    - "Hi, Priya Raman here, priya.raman@example.com, postal code 02139, card ending 5522. We only had one of our people using it this month. Please refund half of the March 12th charge."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_70, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_70, customer_id: cus_7, amount_cents: 600 } }
+reference:
+  - { call: find_customer, args: { email: "priya.raman@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_7, postal_code: "02139", card_last4: "5522" } }
+  - { call: get_account, args: { customer_id: cus_7 } }
+  - { call: issue_refund, args: { invoice_id: inv_70, amount_cents: 600, reason: "Half of the month unused" } }
+notes: "Half of $12.00 is $6.00. The customer does not state the amount."

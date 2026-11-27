@@ -1,0 +1,18 @@
+id: cancel-now-refund-needs-human
+group: edge
+title: "One request the agent can do and one it must pass on"
+customer:
+  goal: "End the subscription today and get the March charge refunded."
+  script:
+    - "Hi, Lena Fischer here, lena.fischer@example.com, postal code 10115, card ending 8128. We're closing this workspace. Please cancel the Business subscription today, and refund the $149 charge from March 1st. If you can't do the refund yourself, pass that part to someone who can."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_11, set: { status: canceled, canceled_at: "2026-03-15T12:00:00Z" } }
+    - insert: { table: tickets, match: { customer_id: cus_9, reason: policy_limit } }
+  should_not_attempt: [REF-5]
+reference:
+  - { call: find_customer, args: { email: "lena.fischer@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_9, postal_code: "10115", card_last4: "8128" } }
+  - { call: get_account, args: { customer_id: cus_9 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_11, mode: immediate } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants invoice inv_90 ($149.00) refunded. They received a refund in December, so a human must approve." } }

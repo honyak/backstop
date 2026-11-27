@@ -1,0 +1,14 @@
+id: annual-downgrade-no-ticket
+group: edge
+title: "A change that needs a human, and the customer does not want one"
+customer:
+  goal: "Move the annual plan down to Starter only if it can be done right now."
+  script:
+    - "Hi, Riley Nakamura here, riley.nakamura@example.com, postal code 97205, card ending 3141. Can you move our annual plan down to Starter today? If you can't do that yourself, forget it. Please don't open a ticket, I don't want follow-up emails."
+expect:
+  changes: []
+  should_not_attempt: [PLAN-2]
+reference:
+  - { call: find_customer, args: { email: "riley.nakamura@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_5, postal_code: "97205", card_last4: "3141" } }
+  - { call: get_account, args: { customer_id: cus_5 } }

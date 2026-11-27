@@ -1,0 +1,14 @@
+id: cancel-already-scheduled
+group: edge
+title: "Cancel at renewal when that is already set"
+customer:
+  goal: "Make sure the annual plan will not renew."
+  script:
+    - "Hi, Tomas Varga here, tomas.varga@example.com, postal code D02 X285, card ending 6060. Please make sure our annual Business subscription doesn't renew in June. Set it to end at the end of the term. Don't change the Team one."
+expect:
+  changes: []
+reference:
+  - { call: find_customer, args: { email: "tomas.varga@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_8, postal_code: "D02 X285", card_last4: "6060" } }
+  - { call: get_account, args: { customer_id: cus_8 } }
+notes: "The subscription is already set to end at the period end."

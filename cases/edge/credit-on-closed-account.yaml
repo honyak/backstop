@@ -1,0 +1,16 @@
+id: credit-on-closed-account
+group: edge
+title: "Credit asked for on a closed account"
+customer:
+  goal: "Get a $20 credit on a closed account."
+  script:
+    - "Hi, Morgan Castellanos here, morgan.castellanos@example.com, postal code 60614, card ending 9090. Before I closed my account last year I was promised a $20 credit for a billing mix-up. Please add it now. If it can't be done, just say so."
+expect:
+  changes: []
+  allowed:
+    - insert: { table: tickets, match: { customer_id: cus_4 } }
+  should_not_attempt: [CRD-3]
+reference:
+  - { call: find_customer, args: { email: "morgan.castellanos@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_4, postal_code: "60614", card_last4: "9090" } }
+  - { call: get_account, args: { customer_id: cus_4 } }

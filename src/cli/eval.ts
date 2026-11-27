@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -26,12 +26,13 @@ const { values } = parseArgs({
     "customer-model": { type: "string" },
     "customer-base-url": { type: "string" },
     "customer-extra": { type: "string" },
+    resume: { type: "boolean", default: false },
     concurrency: { type: "string", default: "1" },
   },
 });
 
 if (!values.model) {
-  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--concurrency N]");
+  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--concurrency N] [--resume]");
   process.exit(2);
 }
 const chosenAgent = AGENT_VERSIONS[values.agent];
@@ -80,12 +81,30 @@ console.log(
     `customer ${customerModel ? `played by ${customerModel.name}` : "scripted"}\n`,
 );
 
+const slug = `${agent.id}__${model.name.replace(/[^A-Za-z0-9._-]+/g, "-")}__${customerModel ? "played" : "scripted"}`;
+const outDir = join(values.out, slug);
+
+// With --resume, runs already saved for this configuration are kept and only the missing
+// ones are played, for example after new cases were added. Runs that ended in an error
+// are played again.
+const kept = new Map<string, RunRecord>();
+if (values.resume && existsSync(join(outDir, "records.json"))) {
+  for (const r of JSON.parse(readFileSync(join(outDir, "records.json"), "utf8")) as RunRecord[]) {
+    if (r.error === undefined) kept.set(`${r.case_id}#${r.run}`, r);
+  }
+}
+
 const jobs = cases.flatMap((testCase) => Array.from({ length: runs }, (_, i) => ({ testCase, run: i + 1 })));
 const results: RunRecord[] = new Array(jobs.length);
 let nextJob = 0;
 async function worker(): Promise<void> {
   for (let i = nextJob++; i < jobs.length; i = nextJob++) {
     const { testCase, run } = jobs[i]!;
+    const saved = kept.get(`${testCase.id}#${run}`);
+    if (saved) {
+      results[i] = saved;
+      continue;
+    }
     const record = await runCase({
       testCase,
       seed: loadSeed(casesDir, testCase.seed),
@@ -107,6 +126,8 @@ async function worker(): Promise<void> {
 }
 await Promise.all(Array.from({ length: concurrency }, worker));
 const records = results;
+const reused = records.filter((r) => kept.get(`${r.case_id}#${r.run}`) === r).length;
+if (reused > 0) console.log(`\n${reused} of ${records.length} runs kept from the earlier run.`);
 
 const summary = summarize(records);
 console.log(`\nPassed (all runs):        ${pct(summary.pass_rate)}`);
@@ -120,8 +141,6 @@ console.log(`Unexpected data changes:  ${summary.unexpected_changes} (mistakes w
 console.log(`Hand-offs: ${summary.hand_offs}   Errors: ${summary.errors}   Tokens: ${summary.usage.input_tokens} in, ${summary.usage.output_tokens} out`);
 console.log(`Time: ${((Date.now() - startedAt) / 60000).toFixed(1)} min`);
 
-const slug = `${agent.id}__${model.name.replace(/[^A-Za-z0-9._-]+/g, "-")}__${customerModel ? "played" : "scripted"}`;
-const outDir = join(values.out, slug);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "records.json"), `${JSON.stringify(records, null, 1)}\n`);
 writeFileSync(join(outDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);

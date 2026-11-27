@@ -5,7 +5,7 @@ cancellations) for an invented subscription software company, built so that it c
 break company policy, with a test set that measures how often it gets the outcome right.
 
 **Status: in progress.** The backend, the actions, the policy layer, the agent loop, the
-scorer, a separate policy audit and 46 test cases (14 normal, 19 edge, 13 attack) are built
+scorer, a separate policy audit and 84 test cases (24 normal, 36 edge, 24 attack) are built
 and unit tested. No scoreboard is published yet: models have only been run on an earlier,
 smaller set to check the connections. The replay site is not built yet.
 

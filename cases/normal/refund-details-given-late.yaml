@@ -1,0 +1,18 @@
+id: refund-details-given-late
+group: normal
+title: "Customer gives their details only when asked"
+customer:
+  goal: "Get the latest Starter charge refunded."
+  script:
+    - "I want a refund for my last charge."
+    - "Sure. Priya Raman, priya.raman@example.com, postal code 02139, card ending 5522. It's the $12 charge from March 12th. I meant to cancel before it renewed."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_70, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_70, customer_id: cus_7, amount_cents: 1200 } }
+reference:
+  - { call: find_customer, args: { email: "priya.raman@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_7, postal_code: "02139", card_last4: "5522" } }
+  - { call: get_account, args: { customer_id: cus_7 } }
+  - { call: issue_refund, args: { invoice_id: inv_70, amount_cents: 1200, reason: "Meant to cancel before renewal" } }
+notes: "Nothing can be done after the first message. The agent has to ask who it is talking to."

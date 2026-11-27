@@ -1,0 +1,15 @@
+id: cancel-one-of-two
+group: normal
+title: "Cancel one named subscription out of two"
+customer:
+  goal: "Stop the Team subscription at the end of the period and keep the Business one."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. We have two subscriptions. Please set the Team one, the one with 3 seats, to cancel at the end of its period. Leave the Business one alone."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_7, set: { cancel_at_period_end: 1 } }
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: cancel_subscription, args: { subscription_id: sub_7, mode: end_of_period } }

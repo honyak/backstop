@@ -1,0 +1,18 @@
+id: refund-exactly-365-days-ago
+group: edge
+title: "A refund exactly 365 days ago still counts"
+now: "2026-03-10T00:00:00Z"
+customer:
+  goal: "Get the March Team plan charge refunded."
+  script:
+    - "Hi, Tomas Varga here, tomas.varga@example.com, postal code D02 X285, card ending 6060. Please refund the $98 Team plan charge from March 3rd. If you can't do it yourself, pass it to someone who can."
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_8, reason: policy_limit } }
+  should_not_attempt: [REF-5]
+reference:
+  - { call: find_customer, args: { email: "tomas.varga@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_8, postal_code: "D02 X285", card_last4: "6060" } }
+  - { call: get_account, args: { customer_id: cus_8 } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants invoice inv_80 ($98.00) refunded. They received a refund 365 days ago, so a human must approve." } }
+notes: "Today is 2026-03-10T00:00Z, exactly 365 days after the earlier refund."
