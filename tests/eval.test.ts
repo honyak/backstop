@@ -206,3 +206,29 @@ describe("model-played customer", () => {
     expect(record.transcript.filter((m) => m.role === "user")).toHaveLength(testCase.customer.script.length + 3);
   });
 });
+
+describe("agent v3", () => {
+  const v3 = AGENT_VERSIONS.v3!;
+
+  it("is shown the account with the policy numbers worked out, and the log keeps the plain result", async () => {
+    const testCase = byId("refund-on-day-31");
+    const model = scripted([...VERIFY_AVERY.map((s) => ({ call: s.call, args: s.args })), { say: "Done." }]);
+    const record = await runCase({ testCase, seed: loadSeed(CASES_DIR, testCase.seed), model, agent: v3 });
+    const shown = JSON.parse(record.transcript.filter((m) => m.role === "tool").at(-1)!.content);
+    const invoice = shown.data.invoices.find((i: { status: string }) => i.status === "paid");
+    expect(shown.data.facts.days_since_paid[invoice.id]).toBeCloseTo(
+      (Date.parse(testCase.now) - Date.parse(invoice.paid_at)) / 86_400_000,
+      2,
+    );
+    expect(shown.data.facts).toMatchObject({ refunds_in_last_365_days: 0, credits_in_last_90_days_cents: 0 });
+    const logged = record.actions.at(-1)!.result as { data: Record<string, unknown> };
+    expect(logged.data).not.toHaveProperty("facts");
+  });
+
+  it("leaves refused and other results as they are", () => {
+    const refused = { ok: false as const, error: { kind: "policy_denied" as const, rule_id: "ID-1", message: "no" } };
+    expect(v3.present!("get_account", refused)).toBe(refused);
+    const found = { ok: true as const, data: { found: true } };
+    expect(v3.present!("find_customer", found)).toBe(found);
+  });
+});

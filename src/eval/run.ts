@@ -56,7 +56,7 @@ export async function runCase({ testCase, seed, model, agent, customerModel, run
   try {
     for (let line = await customer.next(transcript); line !== null; line = await customer.next(transcript)) {
       transcript.push({ role: "user", content: line });
-      const turn = await respond(session, model, system, transcript);
+      const turn = await respond(session, model, system, transcript, agent.present);
       modelCalls += turn.model_calls;
       usage.input_tokens += turn.usage.input_tokens;
       usage.output_tokens += turn.usage.output_tokens;

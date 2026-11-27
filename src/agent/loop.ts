@@ -1,5 +1,5 @@
 import { execute, toolDefinitions } from "../actions/execute.js";
-import type { Session } from "../core/session.js";
+import type { ActionResult, Session } from "../core/session.js";
 import type { Message, ModelAdapter, Usage } from "./types.js";
 
 export interface TurnResult {
@@ -25,6 +25,8 @@ export async function respond(
   model: ModelAdapter,
   system: string,
   messages: Message[],
+  /** Changes what the agent is shown for a tool result. The action log keeps the result itself. */
+  present: (action: string, result: ActionResult) => unknown = (_action, result) => result,
 ): Promise<TurnResult> {
   const tools = toolDefinitions();
   const usage: Usage = { input_tokens: 0, output_tokens: 0 };
@@ -40,7 +42,7 @@ export async function respond(
     }
     for (const call of response.toolCalls) {
       const result = execute(session, call.name, call.args);
-      messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: JSON.stringify(result) });
+      messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: JSON.stringify(present(call.name, result)) });
     }
   }
 
