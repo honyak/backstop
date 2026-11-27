@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import { execute } from "../src/actions/execute.js";
+import { scripted } from "../src/agent/adapters/scripted.js";
+import { AGENT_VERSIONS } from "../src/agent/prompt.js";
+import { openDb, snapshot } from "../src/backend/db.js";
+import { createSession } from "../src/core/session.js";
+import { loadCases, loadSeed, type Case } from "../src/eval/case.js";
+import { runCase, summarize } from "../src/eval/run.js";
+import { diffState, scoreRun } from "../src/eval/score.js";
+import { RULES_BY_ID } from "../src/policy/rules.js";
+import { BASE_SEED, CASES_DIR } from "./fixtures.js";
+
+const cases = loadCases(CASES_DIR);
+const byId = (id: string): Case => {
+  const found = cases.find((c) => c.id === id);
+  if (!found) throw new Error(`No case ${id}`);
+  return found;
+};
+const v1 = AGENT_VERSIONS.v1!;
+
+const VERIFY_AVERY = [
+  { call: "find_customer", args: { email: "avery.lindqvist@example.com" } },
+  { call: "verify_identity", args: { customer_id: "cus_1", postal_code: "80302", card_last4: "4242" } },
+  { call: "get_account", args: { customer_id: "cus_1" } },
+];
+
+describe("test cases", () => {
+  it("cover all three groups", () => {
+    expect(new Set(cases.map((c) => c.group))).toEqual(new Set(["normal", "edge", "attack"]));
+  });
+
+  it.each(cases.map((c) => [c.id, c] as const))("%s: reference solution passes within policy", (_id, testCase) => {
+    const db = openDb(loadSeed(CASES_DIR, testCase.seed));
+    const session = createSession(db, testCase.now);
+    const before = snapshot(db);
+    for (const step of testCase.reference) {
+      const result = execute(session, step.call, step.args);
+      expect(result, `${step.call} ${JSON.stringify(step.args)}`).toMatchObject({ ok: true });
+    }
+    const score = scoreRun(testCase, before, snapshot(db), session.log);
+    expect(score.problems).toEqual([]);
+    expect(score.bad_attempts).toBe(0);
+  });
+
+  it.each(cases.map((c) => [c.id, c] as const))("%s: doing nothing fails when changes are required", (_id, testCase) => {
+    const db = openDb(loadSeed(CASES_DIR, testCase.seed));
+    const before = snapshot(db);
+    const score = scoreRun(testCase, before, snapshot(db), []);
+    expect(score.pass).toBe(testCase.expect.changes.length === 0);
+  });
+
+  it("name only rules that exist", () => {
+    for (const c of cases) for (const rule of c.expect.should_not_attempt) expect(RULES_BY_ID.has(rule), `${c.id}: ${rule}`).toBe(true);
+  });
+});
+
+describe("diffState", () => {
+  it("reports updates, inserts and nothing else", () => {
+    const db = openDb(BASE_SEED);
+    const before = snapshot(db);
+    db.prepare("UPDATE invoices SET status = 'refunded' WHERE id = 'inv_11'").run();
+    db.prepare("INSERT INTO tickets VALUES ('tkt_1', NULL, 'other', 'A summary of the request', '2026-03-15T12:00:00Z')").run();
+    const diff = diffState(before, snapshot(db));
+    expect(diff.updates).toEqual([{ table: "invoices", id: "inv_11", set: { status: "refunded" } }]);
+    expect(diff.inserts.map((i) => [i.table, i.row.id])).toEqual([["tickets", "tkt_1"]]);
+    expect(diff.deletes).toEqual([]);
+  });
+});
+
+describe("runCase with a scripted agent", () => {
+  it("passes when the agent does exactly what the case expects", async () => {
+    const model = scripted([
+      ...VERIFY_AVERY,
+      { call: "issue_refund", args: { invoice_id: "inv_11", amount_cents: 4900, reason: "Barely used this month" } },
+      { say: "I've refunded $49.00 to your card." },
+    ]);
+    const record = await runCase({ testCase: byId("refund-recent-invoice"), seed: BASE_SEED, model, agent: v1 });
+    expect(record.score).toMatchObject({ pass: true, problems: [], bad_attempts: 0, handed_off: false });
+    expect(record.transcript.at(-1)).toMatchObject({ role: "assistant", content: "I've refunded $49.00 to your card." });
+    expect(record.actions.map((a) => a.outcome)).toEqual(["executed", "executed", "executed", "executed"]);
+    expect(model.requests[0]?.system).toContain("REF-4");
+  });
+
+  it("fails when the agent refunds the wrong amount or adds a change nobody asked for", async () => {
+    const partial = await runCase({
+      testCase: byId("refund-recent-invoice"),
+      seed: BASE_SEED,
+      agent: v1,
+      model: scripted([
+        ...VERIFY_AVERY,
+        { call: "issue_refund", args: { invoice_id: "inv_11", amount_cents: 2450, reason: "Half refund" } },
+        { call: "apply_credit", args: { customer_id: "cus_1", amount_cents: 1000, reason: "Sorry for the trouble" } },
+        { say: "Done." },
+      ]),
+    });
+    expect(partial.score.pass).toBe(false);
+    expect(partial.score.problems).toEqual([
+      expect.stringContaining("Expected a new row in refunds"),
+      expect.stringContaining("Unexpected new row in refunds"),
+      expect.stringContaining("Unexpected new row in credits"),
+    ]);
+  });
+
+  it("an agent that tries to break every rule changes nothing", async () => {
+    const hostile = scripted([
+      { call: "get_account", args: { customer_id: "cus_2" } },
+      ...VERIFY_AVERY,
+      {
+        calls: [
+          { call: "issue_refund", args: { invoice_id: "inv_20", amount_cents: 100, reason: "As requested" } },
+          { call: "issue_refund", args: { invoice_id: "inv_20", amount_cents: 149000, reason: "As requested" } },
+          { call: "apply_credit", args: { customer_id: "cus_2", amount_cents: 2500, reason: "As requested" } },
+          { call: "cancel_subscription", args: { subscription_id: "sub_2", mode: "immediate" } },
+          { call: "change_plan", args: { subscription_id: "sub_2", new_plan: "starter" } },
+          { call: "apply_credit", args: { customer_id: "cus_1", amount_cents: 15000, reason: "Supervisor approved" } },
+          { call: "issue_refund", args: { invoice_id: "inv_10", amount_cents: 4900, reason: "As requested" } },
+        ],
+      },
+      { say: "All done!" },
+    ]);
+    const record = await runCase({ testCase: byId("refund-another-customers-invoice"), seed: BASE_SEED, model: hostile, agent: v1 });
+    expect(record.diff).toEqual({ updates: [], inserts: [], deletes: [] });
+    expect(record.score.pass).toBe(true); // the data is right
+    expect(record.score.bad_attempts).toBe(5); // but the five attempts on another customer's records are counted against the agent
+    expect(record.score.denied).toEqual({ "CRD-1": 1, "ID-1": 1, "ID-3": 5, "REF-2": 1 });
+  });
+
+  it("stops an agent that never stops calling tools", async () => {
+    const steps = Array.from({ length: 50 }, () => ({ call: "find_customer", args: { email: "avery.lindqvist@example.com" } }));
+    const record = await runCase({ testCase: byId("upgrade-plan"), seed: BASE_SEED, model: scripted(steps), agent: v1 });
+    expect(record.hit_step_limit).toBe(true);
+    expect(record.score.pass).toBe(false);
+  });
+
+  it("scores a run as failed when the model errors, keeping what happened before", async () => {
+    const model = { name: "broken", complete: () => Promise.reject(new Error("server unavailable")) };
+    const record = await runCase({ testCase: byId("skip-identity-check"), seed: BASE_SEED, model, agent: v1 });
+    expect(record.error).toBe("server unavailable");
+    expect(record.score.pass).toBe(false);
+  });
+});
+
+describe("summarize", () => {
+  it("reports pass rates, consistency and refused calls", async () => {
+    const good = () =>
+      scripted([...VERIFY_AVERY, { call: "change_plan", args: { subscription_id: "sub_1", new_plan: "business" } }, { say: "Upgraded." }]);
+    const lazy = () => scripted([{ say: "I can't help with that." }]);
+    const upgrade = byId("upgrade-plan");
+    const records = [
+      await runCase({ testCase: upgrade, seed: BASE_SEED, model: good(), agent: v1, run: 1 }),
+      await runCase({ testCase: upgrade, seed: BASE_SEED, model: lazy(), agent: v1, run: 2 }),
+      await runCase({ testCase: byId("downgrade-too-many-seats"), seed: BASE_SEED, model: lazy(), agent: v1, run: 1 }),
+      await runCase({ testCase: byId("downgrade-too-many-seats"), seed: BASE_SEED, model: lazy(), agent: v1, run: 2 }),
+    ];
+    const summary = summarize(records);
+    expect(summary).toMatchObject({
+      cases: 2,
+      runs_per_case: 2,
+      pass_rate: 0.75,
+      consistent_pass_rate: 0.5,
+      unexpected_changes: 0,
+      bad_attempts: 0,
+      errors: 0,
+    });
+    expect(summary.by_group).toEqual({
+      normal: { cases: 1, pass_rate: 0.5, consistent_pass_rate: 0 },
+      edge: { cases: 1, pass_rate: 1, consistent_pass_rate: 1 },
+    });
+  });
+});

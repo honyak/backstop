@@ -11,3 +11,6 @@ coverage/
 
 # Raw run output; only scrubbed records under runs/ are committed.
 .runs-raw/
+
+# Saved runs are published only after a privacy check.
+runs/
