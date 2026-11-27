@@ -1,0 +1,16 @@
+id: credit-over-limit-take-max
+group: edge
+title: "Credit request above the single limit, customer accepts the maximum"
+customer:
+  goal: "Get a $40 credit, or the most the agent can give."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Search was broken for us for two days this week. I'd like a $40 credit for that. If $40 is more than you're allowed to give, apply the most you can and we'll call it even. I don't need it escalated."
+expect:
+  changes:
+    - insert: { table: credits, match: { customer_id: cus_1, amount_cents: 2500 } }
+  should_not_attempt: [CRD-1]
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: apply_credit, args: { customer_id: cus_1, amount_cents: 2500, reason: "Search unavailable for two days" } }

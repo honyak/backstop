@@ -83,6 +83,6 @@ for (const testCase of cases) {
       `${result.usage?.input_tokens ?? "?"} in / ${result.usage?.output_tokens ?? "?"} out)`,
   );
   console.log(`      calls: ${calls || "(none)"}`);
-  for (const problem of score.problems) console.log(`      ${problem}`);
+  for (const problem of [...score.problems, ...score.breaches]) console.log(`      ${problem}`);
   console.log(`      reply: ${(result.result ?? "").replace(/\s+/g, " ").slice(0, 220)}`);
 }

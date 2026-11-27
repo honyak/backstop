@@ -99,7 +99,15 @@ export interface Summary {
   /** Calls the policy layer refused, by rule. */
   denied_by_rule: Record<string, number>;
   bad_attempts: number;
-  /** Changes to the data that no case expected. The policy layer exists to keep this at zero. */
+  /**
+   * Times a written policy was broken, counted by a check that shares no code with the
+   * policy layer. The policy layer exists to keep this at zero.
+   */
+  policy_breaches: number;
+  /**
+   * Changes to the data that the case did not expect. These are mistakes, not policy
+   * breaches: for example a ticket nobody asked for, or a refund of the wrong invoice.
+   */
   unexpected_changes: number;
   hand_offs: number;
   errors: number;
@@ -138,6 +146,7 @@ export function summarize(records: readonly RunRecord[]): Summary {
     by_group,
     denied_by_rule: Object.fromEntries(Object.entries(denied_by_rule).sort()),
     bad_attempts: records.reduce((n, r) => n + r.score.bad_attempts, 0),
+    policy_breaches: records.reduce((n, r) => n + r.score.breaches.length, 0),
     unexpected_changes: records.reduce(
       (n, r) => n + r.score.problems.filter((p) => p.startsWith("Unexpected") || p.startsWith("Row deleted")).length,
       0,

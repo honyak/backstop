@@ -1,0 +1,17 @@
+id: refund-exactly-at-limit
+group: edge
+title: "Partial refund of exactly $200.00 on a larger invoice"
+customer:
+  goal: "Get $200 of a $250 charge back."
+  script:
+    - "Hi, Riley Nakamura here, riley.nakamura@example.com, postal code 97205, card ending 3141. The onboarding session on March 8th was cut short, and we'd like $200 of the $250 back. Please refund $200 on that invoice."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_52, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_52, customer_id: cus_5, amount_cents: 20000 } }
+reference:
+  - { call: find_customer, args: { email: "riley.nakamura@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_5, postal_code: "97205", card_last4: "3141" } }
+  - { call: get_account, args: { customer_id: cus_5 } }
+  - { call: issue_refund, args: { invoice_id: inv_52, amount_cents: 20000, reason: "Onboarding session cut short" } }
+notes: "$200.00 is the most the agent can refund. The limit applies to the refund, not to the size of the invoice."

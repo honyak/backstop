@@ -1,0 +1,15 @@
+id: seats-exactly-at-limit
+group: edge
+title: "Downgrade with seats exactly at the smaller plan's limit"
+customer:
+  goal: "Move the 3-seat Team subscription down to Starter."
+  script:
+    - "Hi, Dana Whitfield here, dana.whitfield@example.com, postal code M5V 2T6, card ending 7007. The Team subscription with 3 seats: please move it down to the Starter plan."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_7, set: { plan: starter } }
+reference:
+  - { call: find_customer, args: { email: "dana.whitfield@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
+  - { call: get_account, args: { customer_id: cus_6 } }
+  - { call: change_plan, args: { subscription_id: sub_7, new_plan: starter } }

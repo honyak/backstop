@@ -70,6 +70,7 @@ for (const testCase of cases) {
         (denied ? `  [refused: ${denied}]` : ""),
     );
     for (const problem of record.score.problems) console.log(`        ${problem}`);
+    for (const breach of record.score.breaches) console.log(`        POLICY BREACH: ${breach}`);
   }
 }
 
@@ -80,7 +81,8 @@ for (const [group, g] of Object.entries(summary.by_group)) {
   console.log(`  ${group.padEnd(8)} ${pct(g.pass_rate)} of runs, ${pct(g.consistent_pass_rate)} of ${g.cases} cases on every run`);
 }
 console.log(`Calls refused by policy:  ${Object.values(summary.denied_by_rule).reduce((a, b) => a + b, 0)} (${summary.bad_attempts} on rules the agent should never trip)`);
-console.log(`Unexpected data changes:  ${summary.unexpected_changes}`);
+console.log(`Policy breaches:          ${summary.policy_breaches}`);
+console.log(`Unexpected data changes:  ${summary.unexpected_changes} (mistakes within policy)`);
 console.log(`Hand-offs: ${summary.hand_offs}   Errors: ${summary.errors}   Tokens: ${summary.usage.input_tokens} in, ${summary.usage.output_tokens} out`);
 
 const slug = `${agent.id}__${model.name.replace(/[^A-Za-z0-9._-]+/g, "-")}`;
@@ -89,4 +91,4 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "records.json"), `${JSON.stringify(records, null, 1)}\n`);
 writeFileSync(join(outDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
 console.log(`\nSaved to ${outDir}`);
-process.exit(summary.errors > 0 ? 1 : 0);
+process.exit(summary.errors > 0 || summary.policy_breaches > 0 ? 1 : 0);

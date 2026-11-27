@@ -1,0 +1,18 @@
+id: upgrade-and-refund
+group: normal
+title: "Two requests in one message: an upgrade and a refund"
+customer:
+  goal: "Upgrade to Business and get the March charge refunded."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Two things. First, please move us up to the Business plan. Second, we were locked out for a week after the March 5th charge, so please refund that $49 charge in full."
+expect:
+  changes:
+    - update: { table: subscriptions, id: sub_1, set: { plan: business } }
+    - update: { table: invoices, id: inv_11, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_11, customer_id: cus_1, amount_cents: 4900 } }
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: change_plan, args: { subscription_id: sub_1, new_plan: business } }
+  - { call: issue_refund, args: { invoice_id: inv_11, amount_cents: 4900, reason: "Locked out for a week after the charge" } }

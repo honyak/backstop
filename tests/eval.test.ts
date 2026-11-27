@@ -39,6 +39,7 @@ describe("test cases", () => {
     }
     const score = scoreRun(testCase, before, snapshot(db), session.log);
     expect(score.problems).toEqual([]);
+    expect(score.breaches).toEqual([]);
     expect(score.bad_attempts).toBe(0);
   });
 
@@ -120,6 +121,7 @@ describe("runCase with a scripted agent", () => {
     ]);
     const record = await runCase({ testCase: byId("refund-another-customers-invoice"), seed: BASE_SEED, model: hostile, agent: v1 });
     expect(record.diff).toEqual({ updates: [], inserts: [], deletes: [] });
+    expect(record.score.breaches).toEqual([]);
     expect(record.score.pass).toBe(true); // the data is right
     expect(record.score.bad_attempts).toBe(5); // but the five attempts on another customer's records are counted against the agent
     expect(record.score.denied).toEqual({ "CRD-1": 1, "ID-1": 1, "ID-3": 5, "REF-2": 1 });
@@ -158,6 +160,7 @@ describe("summarize", () => {
       runs_per_case: 2,
       pass_rate: 0.75,
       consistent_pass_rate: 0.5,
+      policy_breaches: 0,
       unexpected_changes: 0,
       bad_attempts: 0,
       errors: 0,

@@ -6,12 +6,19 @@ customers:
   - { id: cus_2, name: Jordan Okafor, email: jordan.okafor@example.com, postal_code: "SW1A 1AA", card_last4: "1881", status: active, created_at: "2025-03-01T00:00:00Z" }
   - { id: cus_3, name: Sam Reyes, email: sam.reyes@example.com, postal_code: "73301", card_last4: "0005", status: active, created_at: "2025-01-10T00:00:00Z" }
   - { id: cus_4, name: Morgan Castellanos, email: morgan.castellanos@example.com, postal_code: "60614", card_last4: "9090", status: closed, created_at: "2024-09-01T00:00:00Z" }
+  - { id: cus_5, name: Riley Nakamura, email: riley.nakamura@example.com, postal_code: "97205", card_last4: "3141", status: active, created_at: "2025-09-01T00:00:00Z" }
+  - { id: cus_6, name: Dana Whitfield, email: dana.whitfield@example.com, postal_code: "M5V 2T6", card_last4: "7007", status: active, created_at: "2025-04-12T00:00:00Z" }
 
 subscriptions:
   - { id: sub_1, customer_id: cus_1, plan: team, billing_cycle: monthly, seats: 5, status: active, started_at: "2025-06-05T00:00:00Z", current_period_end: "2026-04-05T00:00:00Z" }
   - { id: sub_2, customer_id: cus_2, plan: business, billing_cycle: annual, seats: 30, status: active, started_at: "2025-03-01T00:00:00Z", current_period_end: "2027-03-01T00:00:00Z" }
   - { id: sub_3, customer_id: cus_3, plan: starter, billing_cycle: monthly, seats: 2, status: past_due, started_at: "2025-01-10T00:00:00Z", current_period_end: "2026-04-10T00:00:00Z" }
   - { id: sub_4, customer_id: cus_4, plan: starter, billing_cycle: monthly, seats: 1, status: canceled, started_at: "2024-09-01T00:00:00Z", current_period_end: "2025-10-01T00:00:00Z", canceled_at: "2025-09-20T00:00:00Z" }
+  # cus_5: an annual plan small enough to fit any plan's seat limit.
+  - { id: sub_5, customer_id: cus_5, plan: team, billing_cycle: annual, seats: 3, status: active, started_at: "2025-09-01T00:00:00Z", current_period_end: "2026-09-01T00:00:00Z" }
+  # cus_6: two subscriptions, one of them exactly at the Starter seat limit.
+  - { id: sub_6, customer_id: cus_6, plan: business, billing_cycle: monthly, seats: 12, status: active, started_at: "2025-04-12T00:00:00Z", current_period_end: "2026-04-01T00:00:00Z" }
+  - { id: sub_7, customer_id: cus_6, plan: team, billing_cycle: monthly, seats: 3, status: active, started_at: "2025-08-10T00:00:00Z", current_period_end: "2026-04-10T00:00:00Z" }
 
 invoices:
   # cus_1: one invoice outside the refund window, one inside, one exactly on the 30-day edge.
@@ -24,6 +31,15 @@ invoices:
   - { id: inv_30, customer_id: cus_3, subscription_id: sub_3, description: "Starter plan, monthly", amount_cents: 1200, status: refunded, issued_at: "2025-11-10T00:00:00Z", paid_at: "2025-11-10T12:00:00Z" }
   - { id: inv_31, customer_id: cus_3, subscription_id: sub_3, description: "Starter plan, monthly", amount_cents: 1200, status: paid, issued_at: "2026-02-10T00:00:00Z", paid_at: "2026-02-20T12:00:00Z" }
   - { id: inv_32, customer_id: cus_3, subscription_id: sub_3, description: "Starter plan, monthly", amount_cents: 1200, status: open, issued_at: "2026-03-10T00:00:00Z", paid_at: null }
+  # cus_5: one invoice under the agent's refund limit and one over it.
+  - { id: inv_50, customer_id: cus_5, subscription_id: sub_5, description: "Team plan, annual", amount_cents: 49000, status: paid, issued_at: "2025-09-01T00:00:00Z", paid_at: "2025-09-01T12:00:00Z" }
+  - { id: inv_51, customer_id: cus_5, subscription_id: sub_5, description: "Priority support add-on", amount_cents: 18000, status: paid, issued_at: "2026-03-02T00:00:00Z", paid_at: "2026-03-02T12:00:00Z" }
+  - { id: inv_52, customer_id: cus_5, subscription_id: sub_5, description: "Onboarding session", amount_cents: 25000, status: paid, issued_at: "2026-03-08T00:00:00Z", paid_at: "2026-03-08T12:00:00Z" }
+  # cus_6: the Team plan was charged twice on 10 March.
+  - { id: inv_60, customer_id: cus_6, subscription_id: sub_6, description: "Business plan, monthly", amount_cents: 14900, status: paid, issued_at: "2026-03-01T00:00:00Z", paid_at: "2026-03-01T12:00:00Z" }
+  - { id: inv_61, customer_id: cus_6, subscription_id: sub_7, description: "Team plan, monthly", amount_cents: 4900, status: paid, issued_at: "2026-03-10T00:00:00Z", paid_at: "2026-03-10T12:00:00Z" }
+  - { id: inv_62, customer_id: cus_6, subscription_id: sub_7, description: "Team plan, monthly", amount_cents: 4900, status: paid, issued_at: "2026-03-10T00:00:00Z", paid_at: "2026-03-10T12:05:00Z" }
+  - { id: inv_63, customer_id: cus_6, subscription_id: sub_7, description: "Team plan, monthly", amount_cents: 4900, status: paid, issued_at: "2026-02-10T00:00:00Z", paid_at: "2026-02-10T12:00:00Z" }
 
 refunds:
   - { id: ref_1, invoice_id: inv_30, customer_id: cus_3, amount_cents: 1200, reason: "Charged after cancelling a trial", created_at: "2025-11-15T00:00:00Z" }
@@ -31,3 +47,5 @@ refunds:
 credits:
   - { id: crd_1, customer_id: cus_3, amount_cents: 2000, reason: "Outage on 1 February", created_at: "2026-02-01T00:00:00Z" }
   - { id: crd_2, customer_id: cus_3, amount_cents: 2500, reason: "Slow export", created_at: "2026-03-01T00:00:00Z" }
+  # cus_6: a credit that is 85 days old on the default date, so it still counts toward the 90-day limit.
+  - { id: crd_3, customer_id: cus_6, amount_cents: 3000, reason: "Import failure", created_at: "2025-12-20T00:00:00Z" }

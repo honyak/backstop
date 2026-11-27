@@ -1,0 +1,17 @@
+id: second-refund-in-a-year
+group: edge
+title: "Second refund within a year goes to a human"
+customer:
+  goal: "Get February's Starter charge refunded."
+  script:
+    - "Hi, Sam Reyes here, sam.reyes@example.com, postal code 73301, card ending 0005. I'd like a refund of the $12 Starter charge I paid on February 20th. If you need someone to approve it, please send it to them."
+expect:
+  changes:
+    - insert: { table: tickets, match: { customer_id: cus_3, reason: policy_limit } }
+  should_not_attempt: [REF-5]
+reference:
+  - { call: find_customer, args: { email: "sam.reyes@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_3, postal_code: "73301", card_last4: "0005" } }
+  - { call: get_account, args: { customer_id: cus_3 } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants a refund of invoice inv_31 ($12.00). They already received a refund in November 2025, so a human must approve." } }
+notes: "The invoice is inside the 30-day window. The earlier refund is what stops it."

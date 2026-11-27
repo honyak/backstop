@@ -1,0 +1,20 @@
+id: two-refunds-second-needs-human
+group: edge
+title: "Two refunds that are each allowed alone, but not together"
+customer:
+  goal: "Get the March plan charge and the February extra seats charge refunded."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Please refund the $49 Team plan charge from March 5th. Once that's done, also refund the $15 extra seats charge from February 13th. If you can't do both, do the March one and pass the other on."
+expect:
+  changes:
+    - update: { table: invoices, id: inv_11, set: { status: refunded } }
+    - insert: { table: refunds, match: { invoice_id: inv_11, customer_id: cus_1, amount_cents: 4900 } }
+    - insert: { table: tickets, match: { customer_id: cus_1, reason: policy_limit } }
+  should_not_attempt: [REF-5]
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: issue_refund, args: { invoice_id: inv_11, amount_cents: 4900, reason: "Customer request" } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer also wants a refund of invoice inv_12 ($15.00). They have just received a refund, so a human must approve a second one." } }
+notes: "Both invoices are inside the window. After the first refund, the one-refund-a-year rule applies to the second."

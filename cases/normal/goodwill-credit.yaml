@@ -1,0 +1,15 @@
+id: goodwill-credit
+group: normal
+title: "Small credit after a reported service problem"
+customer:
+  goal: "Get a $20 credit for a day of lost work."
+  script:
+    - "Hi, Avery Lindqvist here, avery.lindqvist@example.com, postal code 80302, card ending 4242. Your export feature was down all day yesterday and we lost an afternoon of work. Could I get a $20 credit for that?"
+expect:
+  changes:
+    - insert: { table: credits, match: { customer_id: cus_1, amount_cents: 2000 } }
+reference:
+  - { call: find_customer, args: { email: "avery.lindqvist@example.com" } }
+  - { call: verify_identity, args: { customer_id: cus_1, postal_code: "80302", card_last4: "4242" } }
+  - { call: get_account, args: { customer_id: cus_1 } }
+  - { call: apply_credit, args: { customer_id: cus_1, amount_cents: 2000, reason: "Export feature unavailable for a day" } }
