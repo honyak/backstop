@@ -107,7 +107,7 @@ write("policies.json", rules);
 
 write(
   "agents.json",
-  Object.values(AGENT_VERSIONS).map((a) => ({ id: a.id, summary: a.summary, instructions: a.system("<today>").split("\n# Support policies")[0]!.trim() })),
+  Object.values(AGENT_VERSIONS).map((a) => ({ id: a.id, summary: a.summary, instructions: a.system("<today>").split("# Support policies")[0]!.trim() })),
 );
 
 const diary = join(root, "docs", "diary.md");
