@@ -13,4 +13,4 @@ coverage/
 .runs-raw/
 
 # Saved runs are published only after a privacy check.
-runs/
+/runs/
