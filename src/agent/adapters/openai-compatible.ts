@@ -65,10 +65,12 @@ export function openAICompatible(options: OpenAICompatibleOptions): ModelAdapter
           model: options.model,
           temperature: 0,
           messages: toWire(request.system, request.messages),
-          tools: request.tools.map((t) => ({
-            type: "function",
-            function: { name: t.name, description: t.description, parameters: t.input_schema },
-          })),
+          ...(request.tools.length > 0 && {
+            tools: request.tools.map((t) => ({
+              type: "function",
+              function: { name: t.name, description: t.description, parameters: t.input_schema },
+            })),
+          }),
           ...options.extraBody,
         }),
         signal: AbortSignal.timeout(options.timeoutMs ?? 180_000),
