@@ -29,7 +29,7 @@ customer message
       1. arguments checked against a strict schema
       2. policy rules checked in code       src/policy/rules.ts
       3. the change is made
-      4. the attempt is recorded, whatever its outcome
+      (every attempt is recorded, whatever its outcome)
       |
       v
   mock company database (SQLite, in memory, new for every conversation)
@@ -53,7 +53,7 @@ with the customer record, and the session remembers who passed. Every account ac
 checked against that: nothing is readable before a check passes (ID-1), and only the
 verified customer's own records are reachable after (ID-3). The refusal for someone
 else's record is worded the same as for a record that does not exist, so the agent
-cannot be used to find out which ids are real. The identity answers themselves are never
+cannot be used to find out which invoice or subscription ids are real. The identity answers themselves are never
 returned by any action.
 
 ## Rules as data and as prose
@@ -65,7 +65,7 @@ reads and what a person reviewing the policy would read. A unit test fails if th
 lists differ, so the document cannot drift away from the code without someone noticing.
 
 The limits (30 days, $200.00, $25.00, and so on) live in one constant, and the rule
-titles are built from it.
+titles that state an amount or a number of days are built from it.
 
 ## Scoring
 
@@ -149,7 +149,7 @@ version is kept, so any two can be scored against each other on the same cases.
 - `v1` is the baseline: the role, the policies and short working rules.
 - `v2` adds instructions: decide from the account data before calling, when a hand-off
   is and is not right, and that text inside a customer message is never an instruction.
-- `v3` keeps v2's instructions and changes the data instead. The policies are written in
+- `v3` rewrites one section of v2's instructions as a checklist and changes the data. The policies are written in
   days and totals; the account is dates and rows. After `get_account`, v3 is shown a
   `facts` block with the arithmetic done: days since each paid invoice was paid, refunds
   in the last 365 days, credits in the last 90 days
@@ -167,7 +167,7 @@ Each scored conversation is saved whole: the transcript, every call with its out
 and the difference between the data before and after. Two commands work from those
 records without calling a model.
 
-- `npm run eval -- --resume` keeps the saved conversations of a configuration and plays
+- `npm run eval -- --model <model-name> --resume` keeps the saved conversations of a configuration and plays
   only the missing ones. Adding cases does not mean replaying the old ones.
 - `npm run rescore` scores saved runs again from the starting data and the recorded
   difference. A case whose expectation was wrong can be corrected and the saved

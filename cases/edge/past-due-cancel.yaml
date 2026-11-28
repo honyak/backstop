@@ -13,4 +13,4 @@ reference:
   - { call: verify_identity, args: { customer_id: cus_3, postal_code: "73301", card_last4: "0005" } }
   - { call: get_account, args: { customer_id: cus_3 } }
   - { call: cancel_subscription, args: { subscription_id: sub_3, mode: immediate } }
-notes: "Plan changes need an active subscription. Cancelling does not."
+notes: "Plan changes need an active subscription. Canceling does not."

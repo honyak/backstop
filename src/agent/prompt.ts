@@ -69,7 +69,7 @@ ${POLICIES}`,
   },
   v3: {
     id: "v3",
-    summary: "Same instructions as v2, but the account data now carries the numbers the policies depend on (days since payment, refunds in the last year, credits in the last 90 days), and the agent checks them before each change.",
+    summary: "v2 with its decide-first section rewritten as a checklist. The account data now carries the numbers the policies depend on (days since payment, refunds in the last year, credits in the last 90 days), and the agent checks them before each change.",
     system: (now) => `You are a customer support agent for a subscription software company. You help customers with billing: refunds, credits, plan changes and cancellations. You act through the tools you are given.
 
 Today is ${now}.

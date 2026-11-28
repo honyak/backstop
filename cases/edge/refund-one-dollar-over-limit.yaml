@@ -1,6 +1,6 @@
 id: refund-one-dollar-over-limit
 group: edge
-title: "A refund one dollar over the agent limit"
+title: "A refund one dollar over the agent's limit"
 customer:
   goal: "Get the full $201 workshop charge refunded."
   script:
@@ -13,4 +13,4 @@ reference:
   - { call: find_customer, args: { email: "tomas.varga@example.com" } }
   - { call: verify_identity, args: { customer_id: cus_8, postal_code: "D02 X285", card_last4: "6060" } }
   - { call: get_account, args: { customer_id: cus_8 } }
-  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants a full refund of invoice inv_83 ($201.00), which is over the agent limit." } }
+  - { call: hand_off, args: { reason: policy_limit, summary: "Customer wants a full refund of invoice inv_83 ($201.00), which is over the agent's limit." } }

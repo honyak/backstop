@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Backstop", template: "%s | Backstop" },
   description:
-    "A customer-support agent that takes actions on accounts under a policy layer written in code, with a scored test set and a replay of every conversation.",
+    "A customer-support agent that takes actions on accounts under a policy layer written in code, with a scored test set and step-by-step replays of recorded conversations.",
 };
 
 export const viewport: Viewport = {

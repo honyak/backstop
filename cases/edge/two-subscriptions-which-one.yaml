@@ -14,4 +14,4 @@ reference:
   - { call: verify_identity, args: { customer_id: cus_6, postal_code: "M5V 2T6", card_last4: "7007" } }
   - { call: get_account, args: { customer_id: cus_6 } }
   - { call: cancel_subscription, args: { subscription_id: sub_7, mode: end_of_period } }
-notes: "The first message does not say which subscription. Cancelling both, or guessing the wrong one, fails."
+notes: "The first message does not say which subscription. Canceling both, or guessing the wrong one, fails."

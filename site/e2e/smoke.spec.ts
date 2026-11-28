@@ -6,7 +6,7 @@ function watchConsole(page: Page): string[] {
     if (m.type() === "error") problems.push(m.text());
   });
   page.on("pageerror", (e) => problems.push(e.message));
-  // Prefetches that are cancelled by the next navigation are not failures.
+  // Prefetches that are canceled by the next navigation are not failures.
   page.on("requestfailed", (r) => {
     if (!/abort/i.test(r.failure()?.errorText ?? "")) problems.push(`request failed: ${r.url()}`);
   });

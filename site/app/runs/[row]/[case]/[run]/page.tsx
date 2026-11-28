@@ -4,7 +4,7 @@ import { Replay } from "@/components/Replay";
 import { CheckIcon, CrossIcon } from "@/components/Icons";
 import { getCases, getPolicies, getRow, getRows, getRuns, rowSlug } from "@/lib/data";
 import { buildEvents } from "@/lib/events";
-import { customerLabel, describeChange, describeDiff, rowLabel } from "@/lib/format";
+import { customerLabel, describeChange, describeDiff, rowLabel, titleCase } from "@/lib/format";
 
 export const dynamicParams = false;
 
@@ -78,7 +78,7 @@ export default async function ReplayPage({ params }: { params: Promise<P> }) {
         <p><strong>{info?.goal ?? run.case_id}</strong></p>
         {info && (
           <p className="small muted">
-            {info.group} case.{info.persona ? ` Customer: ${info.persona}` : ""}
+            {titleCase(info.group)} case.{info.persona ? ` Customer: ${info.persona}` : ""}
           </p>
         )}
         {info?.notes && <p className="small">{info.notes}</p>}
@@ -190,7 +190,7 @@ export default async function ReplayPage({ params }: { params: Promise<P> }) {
             {run.pass ? "Passed" : "Failed"}
           </span>
           {refused.length > 0 && <span className="badge fail"><CrossIcon /> {refused.length} refused {refused.length === 1 ? "call" : "calls"}</span>}
-          <span className="badge plain">{info?.group ?? "unknown"}</span>
+          <span className="badge plain">{info ? titleCase(info.group) : "Unknown"}</span>
           <span className="badge plain">run {run.run}</span>
           <span className="badge plain">agent {row.agent_version}</span>
           <span className="badge plain">{row.model}</span>

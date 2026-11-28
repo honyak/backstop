@@ -13,6 +13,7 @@ import {
 
 // The only way the agent can touch the company's data. Every call goes through the
 // same three steps: check the arguments, check the policy rules, then make the change.
+// Every attempt is recorded, whatever its outcome.
 
 type Handler<A extends ActionName> = (session: Session, args: ActionArgs<A>) => ActionResult;
 

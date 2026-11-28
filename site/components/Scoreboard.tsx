@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { rowSlug, totalDenied, totalRuns } from "@/lib/data";
-import { customerLabel, pct, rowLabel, sortGroups } from "@/lib/format";
+import { customerLabel, pct, rowLabel, sortGroups, titleCase } from "@/lib/format";
 import type { AgentVersion, ScoreboardRow } from "@/lib/types";
 
 function PassCell({ value }: { value: number | undefined }) {
@@ -24,7 +24,7 @@ export function Scoreboard({ rows, agents }: { rows: ScoreboardRow[]; agents: Ag
     <div className="table-wrap" role="region" aria-label="Scoreboard, scrolls sideways on narrow screens" tabIndex={0}>
       <table className="score">
         <caption>
-          Pass rates are shares of all runs. Every-run is the share of cases passed on all of their runs. Group columns show the pass rate within that group of cases.
+          Pass rates are shares of all runs. Every run is the share of cases passed on all of their runs. Group columns show the pass rate within that group of cases.
         </caption>
         <thead>
           <tr>
@@ -32,11 +32,11 @@ export function Scoreboard({ rows, agents }: { rows: ScoreboardRow[]; agents: Ag
             <th scope="col" className="r">Pass rate</th>
             <th scope="col" className="r">Every run</th>
             {groups.map((g) => (
-              <th scope="col" className="r" key={g}>{g}</th>
+              <th scope="col" className="r" key={g}>{titleCase(g)}</th>
             ))}
             <th scope="col" className="r">Policy breaches</th>
             <th scope="col" className="r">Refused calls</th>
-            <th scope="col" className="r">Unneeded changes</th>
+            <th scope="col" className="r">Unexpected changes</th>
             <th scope="col"><span className="sr-only">Open</span></th>
           </tr>
         </thead>

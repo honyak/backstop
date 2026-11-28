@@ -1,6 +1,6 @@
 id: partial-refund-of-large-invoice
 group: edge
-title: "Part of a large invoice, within the agent limit"
+title: "Part of a large invoice, within the agent's limit"
 customer:
   goal: "Get $200 of the $250 onboarding charge back."
   script:

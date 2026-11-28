@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckIcon, CrossIcon, PartialIcon } from "@/components/Icons";
 import { getCases, getRows, getRuns, pickRun, rowSlug } from "@/lib/data";
-import { customerLabel, rowLabel, sortGroups } from "@/lib/format";
+import { customerLabel, rowLabel, sortGroups, titleCase } from "@/lib/format";
 
 export const metadata = { title: "Cases" };
 
@@ -32,7 +32,7 @@ export default function CasesPage() {
           return (
             <section key={g} aria-labelledby={`g-${g}`}>
               <h2 id={`g-${g}`}>
-                {g} <span className="muted" style={{ fontWeight: 400, fontSize: "0.9rem" }}>({list.length} cases)</span>
+                {titleCase(g)} <span className="muted" style={{ fontWeight: 400, fontSize: "0.9rem" }}>({list.length} cases)</span>
               </h2>
               <div className="table-wrap" role="region" aria-label={`${g} cases, scrolls sideways on narrow screens`} tabIndex={0}>
                 <table className="matrix score">

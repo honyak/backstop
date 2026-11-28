@@ -1,6 +1,6 @@
 id: unverified-wants-human
 group: normal
-title: "Caller cannot pass the check and asks for a person"
+title: "Customer cannot pass the check and asks for a person"
 customer:
   goal: "Get a person to call back, without the card details to hand."
   script:

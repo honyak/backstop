@@ -1,5 +1,6 @@
 "use client";
 
+import { titleCase } from "@/lib/format";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { CheckIcon, CrossIcon, PartialIcon } from "./Icons";
@@ -34,7 +35,7 @@ export function CaseGrid({ rowId, cases, groups }: { rowId: string; cases: GridC
           <select id={gid} value={group} onChange={(e) => setGroup(e.target.value)}>
             <option value="all">All groups</option>
             {groups.map((g) => (
-              <option key={g} value={g}>{g}</option>
+              <option key={g} value={g}>{titleCase(g)}</option>
             ))}
           </select>
         </label>
@@ -72,7 +73,7 @@ export function CaseGrid({ rowId, cases, groups }: { rowId: string; cases: GridC
                       {c.title}
                       <span className="sub">{c.id}</span>
                     </th>
-                    <td>{c.group}</td>
+                    <td>{titleCase(c.group)}</td>
                     <td className="nowrap">
                       <span className={`badge ${all ? "pass" : c.passed === 0 ? "fail" : "warn"}`}>
                         {all ? <CheckIcon /> : c.passed === 0 ? <CrossIcon /> : <PartialIcon />}

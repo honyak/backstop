@@ -1,8 +1,8 @@
 # Backstop results site
 
-A static site that shows the scoreboard, the test cases, the policies and a replay of
-every saved conversation. It reads only the JSON files in `data/`, which
-`npm run site:data` in the repository root writes from the saved runs. Nothing on a
+A static site that shows the scoreboard, the test cases, the policies and replays of
+recorded conversations: the first run of every case and every run that failed. It reads only the JSON files in `data/`, which
+`npm run site:data` in the repository root writes from the saved runs. No number on a
 page is typed in: counts, rates and rule statistics are computed from those files.
 
 ## Build
@@ -12,7 +12,7 @@ Needs Node 24 or later.
 ```bash
 npm install
 npm run build        # writes the static site to out/
-npm run serve        # serves out/ on http://127.0.0.1:4173 for a look
+npm run serve        # serves out/ on http://127.0.0.1:4173
 ```
 
 Options (environment variables):
