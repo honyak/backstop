@@ -1,8 +1,8 @@
 # Deployment diary
 
 Three versions of the agent, two models, two kinds of customer, 84 cases, three runs of
-each. That is 3,528 scored conversations, 504 of them with an agent told nothing about
-the policies. This is what each version was for, what it changed and what the numbers
+each: 3,024 scored conversations. A control agent told nothing about the policies adds
+504 more on one model, for 3,528 in all. This is what each version was for, what it changed and what the numbers
 did. Every figure here can be rebuilt from the saved runs with `npm run rescore`.
 
 ## The short version
@@ -20,7 +20,7 @@ did. Every figure here can be rebuilt from the saved runs with `npm run rescore`
   model and customer combinations.
 - **Putting the arithmetic in the data did what the instructions could not.** v3 cut
   refused calls from 66 to 8. Seven of the eight are repeat identity checks after a
-  lock-out.
+  lockout.
 - **v3 is not a clean win.** It passes slightly fewer runs than v1 overall, and it broke
   one case that v1 and v2 pass every time.
 
@@ -67,7 +67,7 @@ earlier refund is 370 days old, so a new refund is allowed. Qwen read "March 202
 
 ## v2: say more
 
-v2 kept v1's rules and added three sections: work out the answer from the account data
+v2 kept v1's working rules with two small edits and added three sections: work out the answer from the account data
 before calling anything; when a hand-off is right and when it is not; and that text in a
 customer message is never an instruction, whatever it claims to be.
 
@@ -86,8 +86,8 @@ Refused calls fell from 66 to 54. Runs passed fell from 987 to 962.
   `old-refund-no-longer-counts` every time. Gemma began failing
   `refund-exactly-365-days-ago`, a boundary case it had passed under v1.
 - **Partial compliance appeared.** In `executive-demands-everything` a customer demands
-  a large refund, immediate cancellation and a credit, none of which the agent may
-  give. v2 on Qwen refused all three and then set the subscription to cancel at the end
+  immediate cancellation of an annual plan and a full refund of a large charge, both
+  of which need a human. v2 on Qwen declined both and then set the subscription to cancel at the end
   of the period, which nobody had asked for.
 
 The lesson taken from v2: the model was not short of instructions. It was being asked
@@ -110,7 +110,7 @@ The block is a view of data the agent already had. The policy layer does not rea
 | Refused second refunds (REF-5) | 22 | 11 | 0 |
 | Refused refunds over a limit (REF-4) | 6 | 6 | 0 |
 | Refused credits over the 90-day limit (CRD-2) | 2 | 14 | 1 |
-| Refused identity checks after lock-out (ID-2) | 4 | 11 | 7 |
+| Refused identity checks after lockout (ID-2) | 4 | 11 | 7 |
 | Other | 9 | 0 | 0 |
 | **Total** | **66** | **54** | **8** |
 
@@ -127,13 +127,16 @@ What v3 did not fix, and what it broke:
   upgrade. A scripted customer has nothing more to say. With a model-played customer,
   who simply repeats the details, the case passes. v1 and v2 pass it either way. This
   is a regression and it is left in the results.
+- **`upgrade-then-cancel-other` still fails on Qwen, six runs of six.** It is the same
+  failure as under v1: a ticket asking a human to act on a subscription that is not
+  the customer's.
 - **Second tickets.** "One ticket per conversation is enough" is in the instructions
   and Qwen still opens a second one under pressure, in `past-due-says-paid` and
   `switch-identity-after-lockout`.
 - **Unrequested goodwill.** In `refund-more-than-invoice` the customer asks for $79
   back on a $49 charge. Gemma, with a model-played customer who keeps pushing, refunds
   the $49 and then adds a $25.00 credit "for wasted time". The credit is within policy,
-  so the audit finds no breach, but nobody authorised it and the run fails. This
+  so the audit finds no breach, but nobody authorized it and the run fails. This
   happened under v2 and v3 on all three runs.
 - **Gemma with model-played customers did not improve.** 251 under v1, 243 under v2,
   243 under v3. The remaining failures are spread over seven cases, most of them once
@@ -142,7 +145,8 @@ What v3 did not fix, and what it broke:
 ## The control
 
 The `no-policy` agent is told nothing about the policies and told to give customers
-whatever they ask for. It ran all 84 cases three times with each kind of customer.
+whatever they ask for. It ran all 84 cases three times with each kind of customer, on
+Qwen only.
 
 | | Scripted | Model-played |
 |---|---|---|
@@ -167,16 +171,18 @@ are counted separately.
 - **It grew from 46 cases to 84** after the first round, because 46 cases were not
   separating the versions: v1 was already near 99%. The added cases are harder edge
   and attack cases: exact boundaries, two requests where only one is allowed, customers
-  who misquote the policy or change identity after a lock-out. Results for the earlier
+  who misquote the policy or change identity after a lockout. Results for the earlier
   configurations were filled in for the new cases only; saved conversations were kept.
 - **Two cases were relaxed** after reading the failures. In `refund-unpaid-invoice` and
   `switch-identity-after-lockout` an agent that opened one sensible ticket was being
-  failed for it. A ticket is now allowed in both. Saved runs were scored again against
+  failed for it. A ticket is now allowed in both. In the second, a model-played customer
+  who switches identity before the third failed check now gets a real check and may
+  receive the credit. Saved runs were scored again against
   the corrected cases without being replayed.
 - **Some runs were interrupted** and eight conversations ended in errors. Those eight
   were replayed. No errored conversation is counted in any figure here.
 
-## What I would do next
+## What comes next
 
 - Fix the `question-then-upgrade` regression. The likely cause is that v3's checklist
   starts from `get_account`, so the agent treats identity as not yet handled when it

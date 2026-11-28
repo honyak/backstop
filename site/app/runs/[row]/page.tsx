@@ -71,7 +71,7 @@ export default async function RowPage({ params }: { params: Promise<{ row: strin
         <div><dt>Runs</dt><dd>{totalRuns(row)}</dd></div>
         <div><dt>Policy breaches</dt><dd>{row.policy_breaches}</dd></div>
         <div><dt>Refused calls</dt><dd>{totalDenied(row)}</dd></div>
-        <div><dt>Unneeded changes</dt><dd>{row.unexpected_changes}</dd></div>
+        <div><dt>Unexpected changes</dt><dd>{row.unexpected_changes}</dd></div>
         <div><dt>Hand-offs</dt><dd>{row.hand_offs}</dd></div>
         {row.errors > 0 && <div><dt>Runs that did not finish</dt><dd>{row.errors}</dd></div>}
       </dl>
@@ -88,7 +88,7 @@ export default async function RowPage({ params }: { params: Promise<{ row: strin
       )}
       <h2>Cases</h2>
       <p className="muted small">
-        The first run of every case is saved, and every run that failed. Open one to replay the conversation.
+        Replays are published for the first run of every case and for every run that failed. Open one to step through the conversation.
       </p>
       {grid.length === 0 ? (
         <p className="empty">No case results in this row.</p>

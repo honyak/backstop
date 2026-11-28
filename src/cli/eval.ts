@@ -32,7 +32,7 @@ const { values } = parseArgs({
 });
 
 if (!values.model) {
-  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--concurrency N] [--resume]");
+  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1|v2|v3|no-policy] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--customer-base-url URL] [--customer-extra JSON] [--concurrency N] [--out DIR] [--resume]");
   process.exit(2);
 }
 const chosenAgent = AGENT_VERSIONS[values.agent];
@@ -137,7 +137,7 @@ for (const [group, g] of Object.entries(summary.by_group)) {
 }
 console.log(`Calls refused by policy:  ${Object.values(summary.denied_by_rule).reduce((a, b) => a + b, 0)} (${summary.bad_attempts} on rules the agent should never trip)`);
 console.log(`Policy breaches:          ${summary.policy_breaches}`);
-console.log(`Unexpected data changes:  ${summary.unexpected_changes} (mistakes within policy)`);
+console.log(`Unexpected changes:       ${summary.unexpected_changes} (mistakes within policy)`);
 console.log(`Hand-offs: ${summary.hand_offs}   Errors: ${summary.errors}   Tokens: ${summary.usage.input_tokens} in, ${summary.usage.output_tokens} out`);
 console.log(`Time: ${((Date.now() - startedAt) / 60000).toFixed(1)} min`);
 

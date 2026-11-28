@@ -133,7 +133,7 @@ td.r, th.r { text-align: right; }
 .bar > i { display: block; height: 100%; background: var(--pass); }
 .sub { display: block; font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
 
-/* Badges: always carry a text label as well as colour */
+/* Badges: always carry a text label as well as color */
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid transparent; white-space: nowrap; line-height: 1.5; }
 .badge.pass { color: var(--pass); background: var(--pass-bg); border-color: color-mix(in srgb, var(--pass) 35%, transparent); }
 .badge.fail { color: var(--fail); background: var(--fail-bg); border-color: color-mix(in srgb, var(--fail) 40%, transparent); }

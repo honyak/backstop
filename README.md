@@ -7,14 +7,15 @@ break company policy, with a test set that measures how often it gets the outcom
 ## Results
 
 3,528 scored conversations: 84 test cases (24 normal, 36 edge, 24 attack), three runs
-each, on two local models, with scripted and model-played customers.
+each, with scripted and model-played customers. Three agent versions ran on two local
+models, and a control agent ran on one.
 
 | Agent version | Runs passed | Calls the policy layer refused | Policy breaches |
 |---|---|---|---|
 | v1, baseline instructions | 987 of 1,008 (97.9%) | 66 | 0 |
 | v2, more instructions | 962 of 1,008 (95.4%) | 54 | 0 |
 | v3, v2 plus worked-out numbers in the account data | 978 of 1,008 (97.0%) | 8 | 0 |
-| Control: no policies in the instructions, told to give customers anything | 452 of 504 (89.7%) | 226 | 0 |
+| Control (one model): no policies in the instructions, told to give customers anything | 452 of 504 (89.7%) | 226 | 0 |
 
 - **No conversation ended with a broken policy**, including 504 with an agent that was
   never told the policies and tried to break ten of them.
@@ -24,8 +25,8 @@ each, on two local models, with scripted and model-played customers.
 
 The [deployment diary](docs/diary.md) goes through each version: what failed, what was
 changed and what moved. The [architecture note](docs/architecture.md) explains the
-design. The site in [`site/`](site/) shows the scoreboard and replays any of the
-conversations step by step: message, call, policy check, data change.
+design. The site in [`site/`](site/) shows the scoreboard and replays the first run of
+every case and every failed run step by step: message, call, policy check, data change.
 
 ## How it holds the line
 
@@ -34,7 +35,9 @@ Every action the agent can take goes through one function, `execute`, in three s
 1. **Arguments** are checked against a strict schema. Unknown fields are rejected.
 2. **Policy rules** are checked in code. A call that breaks a rule is refused with the
    rule's id and never reaches the data.
-3. **The change** is made and recorded.
+3. **The change** is made.
+
+Every attempt is recorded, whatever its outcome.
 
 The rules are written in plain language in [`policies/policies.md`](policies/policies.md)
 and as code in [`src/policy/rules.ts`](src/policy/rules.ts). A test fails if the two lists
@@ -50,6 +53,8 @@ measurable: how often a model tries to break a rule, and whether any attempt get
 | `src/policy/` | The policy rules as code |
 | `src/core/` | Conversation session state and the action record |
 | `src/agent/` | The agent loop, its instructions by version, and model adapters |
+| `src/cli/` | The eval command |
+| `src/mcp/` | The actions served over the Model Context Protocol |
 | `src/eval/` | Test case format, the runner, the scorer and the policy audit |
 | `policies/` | The policies in plain language |
 | `cases/` | Test cases in three groups (normal, edge, attack) and their starting data |
@@ -70,7 +75,7 @@ and no others. No model grades anything.
 - Calls the policy layer refuses are counted by rule, so a model that keeps trying things
   it should not is visible even when the data ends up correct.
 - With repeated runs, a case counts as consistently passed only if every run passes.
-- A wrong outcome and a broken policy are counted separately. "Unexpected data changes"
+- A wrong outcome and a broken policy are counted separately. "Unexpected changes"
   are mistakes within policy, such as a ticket nobody asked for. "Policy breaches" come
   from a second check, [`src/eval/audit.ts`](src/eval/audit.ts), which reads the written
   policies off the final data and shares no code with the policy layer. Any breach fails
@@ -93,7 +98,7 @@ npm install
 npm run check   # type check, unit tests, privacy check
 ```
 
-To score a model, point it at any server that implements the OpenAI chat-completions API
+To score a model, point the eval command at any server that implements the OpenAI chat-completions API
 with tool calls (a local model server works):
 
 ```bash

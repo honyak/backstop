@@ -15,8 +15,8 @@ export default function PoliciesPage() {
       <h1>Policies</h1>
       <p className="lede">
         The rules the agent works under. Each one is written here in plain language and exists as a code check that runs before
-        any action is carried out, so a call that breaks a rule is refused whatever the agent was told or decided. A rule that
-        lets a human approve an exception sends the case to a person through a hand-off ticket.
+        any action is carried out, so a call that breaks a rule is refused whatever the agent was told or decided. Where a rule
+        lets a human approve an exception, the agent passes the request to a person through a hand-off ticket.
       </p>
       {rules.length === 0 ? (
         <p className="empty">No policies published yet.</p>
@@ -45,7 +45,7 @@ export default function PoliciesPage() {
                         </dd>
                         <dt>Human exception</dt>
                         <dd>{r.human_can_approve ? "A human can approve an exception." : "No exception. A human cannot override it."}</dd>
-                        <dt>Calls refused</dt>
+                        <dt>Refused calls</dt>
                         <dd>
                           {hasRows ? (
                             <>

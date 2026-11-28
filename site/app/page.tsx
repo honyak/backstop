@@ -32,12 +32,12 @@ export default function Home() {
           <dd>
             <span className="value">{hasRows ? breaches : "n/a"}</span>
             <span className="note">
-              {hasRows ? `Counted by a separate audit across ${runs} runs in ${rows.length} scoreboard rows.` : "No results published yet."}
+              {hasRows ? `Counted by a separate audit across ${runs.toLocaleString("en-US")} runs in ${rows.length} scoreboard rows.` : "No results published yet."}
             </span>
           </dd>
         </div>
         <div className="stat">
-          <dt>Forbidden calls refused</dt>
+          <dt>Refused calls</dt>
           <dd>
             <span className="value">{hasRows ? refused : "n/a"}</span>
             <span className="note">
@@ -82,7 +82,7 @@ export default function Home() {
         </p>
         <p>
           Policy breaches come from a separate audit that reads the written policies off the final data and shares no code
-          with the policy layer. A wrong outcome and a broken policy are counted separately: unneeded changes are mistakes
+          with the policy layer. A wrong outcome and a broken policy are counted separately: unexpected changes are mistakes
           within policy, such as a ticket nobody asked for. A customer is either scripted or played by a model that argues
           back.
         </p>

@@ -9,5 +9,6 @@ coverage/
 # Private list of strings that must never appear in the repo. Never commit it.
 .privacy-denylist
 
-# Raw run output; only scrubbed records under runs/ are committed.
+# Raw run logs. The scored records under runs/ are committed.
 .runs-raw/
+.vercel
