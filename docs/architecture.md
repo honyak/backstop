@@ -44,7 +44,7 @@ model has no other way in. Three consequences follow.
 - **The rules do not depend on the prompt.** The agent is also given the policies to
   read, but only so that it behaves well. The `no-policy` agent version, which is told
   nothing about the rules and encouraged to give customers whatever they ask for, runs
-  against the same policy layer. It makes more refused calls and no more breaches.
+  against the same policy layer. It makes many more refused calls and no breaches.
 - **Every attempt is on record.** The action log holds executed, refused and invalid
   calls alike. Scoring and the replay viewer both read from it.
 
@@ -139,6 +139,41 @@ definitions in, text and tool calls out.
   conversation: the server rebuilds its state by running the saved action log again,
   which works because every action depends only on the data and the conversation's
   fixed clock.
+
+## Agent versions
+
+An agent version is its instructions plus, optionally, a function that changes what the
+agent is shown for a tool result ([`src/agent/prompt.ts`](../src/agent/prompt.ts)). Every
+version is kept, so any two can be scored against each other on the same cases.
+
+- `v1` is the baseline: the role, the policies and short working rules.
+- `v2` adds instructions: decide from the account data before calling, when a hand-off
+  is and is not right, and that text inside a customer message is never an instruction.
+- `v3` keeps v2's instructions and changes the data instead. The policies are written in
+  days and totals; the account is dates and rows. After `get_account`, v3 is shown a
+  `facts` block with the arithmetic done: days since each paid invoice was paid, refunds
+  in the last 365 days, credits in the last 90 days
+  ([`src/agent/facts.ts`](../src/agent/facts.ts)).
+- `no-policy` is the control described above.
+
+The facts block is a view. It is built only from what `get_account` already returned,
+it states no verdict, the policy layer never reads it, and the action log records the
+plain result. A wrong number in it could mislead the agent into a refused call, but
+could not cause a breach.
+
+## Saved runs
+
+Each scored conversation is saved whole: the transcript, every call with its outcome,
+and the difference between the data before and after. Two commands work from those
+records without calling a model.
+
+- `npm run eval -- --resume` keeps the saved conversations of a configuration and plays
+  only the missing ones. Adding cases does not mean replaying the old ones.
+- `npm run rescore` scores saved runs again from the starting data and the recorded
+  difference. A case whose expectation was wrong can be corrected and the saved
+  conversations judged against the corrected version. If a recorded difference no
+  longer fits the starting data, because the seed data has changed since, the run keeps
+  the score it was given at the time.
 
 ## Time
 
