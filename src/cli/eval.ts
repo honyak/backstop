@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { openAICompatible } from "../agent/adapters/openai-compatible.js";
 import { AGENT_VERSIONS, type AgentVersion } from "../agent/prompt.js";
 import { loadCases, loadSeed } from "../eval/case.js";
+import { mergeRuns, reusableRuns, runKey } from "../eval/resume.js";
 import { runCase, summarize, type RunRecord } from "../eval/run.js";
 
 // Runs the test set against one model and one agent version, prints a scoreboard and
@@ -49,7 +50,8 @@ if (!Number.isInteger(runs) || runs < 1) {
 
 const startedAt = Date.now();
 const casesDir = fileURLToPath(new URL("../../cases", import.meta.url));
-const cases = loadCases(casesDir).filter(
+const allCases = loadCases(casesDir);
+const cases = allCases.filter(
   (c) => (!values.filter || c.id.includes(values.filter)) && (!values.group || c.group === values.group),
 );
 if (cases.length === 0) {
@@ -86,25 +88,25 @@ const outDir = join(values.out, slug);
 
 // With --resume, runs already saved for this configuration are kept and only the missing
 // ones are played, for example after new cases were added. Runs that ended in an error
-// are played again.
-const kept = new Map<string, RunRecord>();
-if (values.resume && existsSync(join(outDir, "records.json"))) {
-  for (const r of JSON.parse(readFileSync(join(outDir, "records.json"), "utf8")) as RunRecord[]) {
-    if (r.error === undefined) kept.set(`${r.case_id}#${r.run}`, r);
-  }
-}
+// are played again. See src/eval/resume.ts.
+const recordsFile = join(outDir, "records.json");
+const saved: RunRecord[] =
+  values.resume && existsSync(recordsFile) ? (JSON.parse(readFileSync(recordsFile, "utf8")) as RunRecord[]) : [];
+const reusable = reusableRuns(saved);
 
 const jobs = cases.flatMap((testCase) => Array.from({ length: runs }, (_, i) => ({ testCase, run: i + 1 })));
 const results: RunRecord[] = new Array(jobs.length);
+let played = 0;
 let nextJob = 0;
 async function worker(): Promise<void> {
   for (let i = nextJob++; i < jobs.length; i = nextJob++) {
     const { testCase, run } = jobs[i]!;
-    const saved = kept.get(`${testCase.id}#${run}`);
-    if (saved) {
-      results[i] = saved;
+    const reused = reusable.get(runKey(testCase.id, run));
+    if (reused) {
+      results[i] = reused;
       continue;
     }
+    played += 1;
     const record = await runCase({
       testCase,
       seed: loadSeed(casesDir, testCase.seed),
@@ -125,9 +127,8 @@ async function worker(): Promise<void> {
   }
 }
 await Promise.all(Array.from({ length: concurrency }, worker));
-const records = results;
-const reused = records.filter((r) => kept.get(`${r.case_id}#${r.run}`) === r).length;
-if (reused > 0) console.log(`\n${reused} of ${records.length} runs kept from the earlier run.`);
+const records = values.resume ? mergeRuns(saved, results, allCases.map((c) => c.id)) : results;
+if (records.length > played) console.log(`\n${records.length - played} of ${records.length} runs kept from the earlier run.`);
 
 const summary = summarize(records);
 console.log(`\nPassed (all runs):        ${pct(summary.pass_rate)}`);

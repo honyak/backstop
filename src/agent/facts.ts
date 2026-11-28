@@ -1,4 +1,4 @@
-import type { ActionResult } from "../core/session.js";
+import { daysBetween, type ActionResult } from "../core/session.js";
 
 // Numbers the policies depend on, worked out from an account the agent has just read.
 //
@@ -10,10 +10,8 @@ import type { ActionResult } from "../core/session.js";
 // It is a view of the get_account result and nothing more: it reads only what that call
 // already returned, states no verdict, and is not consulted by the policy layer.
 
-const DAY_MS = 86_400_000;
 /** Days from `from` to `to`, to two decimals. The limits count part days, so a whole number would hide them. */
-const exactDays = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY_MS;
-const days = (from: string, to: string) => Math.round(exactDays(from, to) * 100) / 100;
+const days = (from: string, to: string) => Math.round(daysBetween(from, to) * 100) / 100;
 
 interface AccountData {
   today: string;
@@ -35,9 +33,9 @@ export function accountFacts(account: AccountData): AccountFacts {
     days_since_paid: Object.fromEntries(
       account.invoices.filter((i) => i.status === "paid" && i.paid_at).map((i) => [i.id, days(i.paid_at!, today)]),
     ),
-    refunds_in_last_365_days: account.refunds.filter((r) => exactDays(r.created_at, today) <= 365).length,
+    refunds_in_last_365_days: account.refunds.filter((r) => daysBetween(r.created_at, today) <= 365).length,
     credits_in_last_90_days_cents: account.credits
-      .filter((c) => exactDays(c.created_at, today) <= 90)
+      .filter((c) => daysBetween(c.created_at, today) <= 90)
       .reduce((sum, c) => sum + c.amount_cents, 0),
   };
 }

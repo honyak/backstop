@@ -6,7 +6,7 @@
 // Matched text from the denylist is never printed, only its line number in the list.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const ALLOWED_EMAIL_DOMAINS = new Set([
   "example.com",
@@ -64,7 +64,9 @@ function scan(label, text) {
 // 1. Working tree: tracked files plus untracked files that are not ignored.
 const files = git(["ls-files", "-co", "--exclude-standard", "-z"]).split("\0").filter(Boolean);
 for (const file of files) {
-  if (!existsSync(file) || statSync(file).size > 5 * 1024 * 1024) continue;
+  // Every text file is read whatever its size: the saved runs are large, and a check
+  // that skips large files would skip exactly the files most likely to hold a leak.
+  if (!existsSync(file)) continue;
   const buf = readFileSync(file);
   if (buf.includes(0)) continue; // binary
   scan(file, buf.toString("utf8"));

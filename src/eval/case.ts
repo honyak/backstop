@@ -3,17 +3,29 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 import { TABLE_NAMES, type SeedData } from "../backend/types.js";
+import { isZonedTimestamp } from "../core/session.js";
 
 // Test case and seed files. Both are YAML, checked against a schema when loaded so a
 // typo in a case fails loudly instead of quietly changing what the case tests.
 
-const iso = z.string().refine((s) => !Number.isNaN(Date.parse(s)), "must be an ISO 8601 date-time");
+const iso = z.string().refine(isZonedTimestamp, "must be an ISO 8601 date-time with a zone, for example 2026-03-15T12:00:00Z");
 const row = z.record(z.string(), z.union([z.string(), z.number(), z.null()]));
 
+// A seed timestamp that does not parse would make every date rule compare against NaN,
+// which is never "too old", so it is caught here instead.
+const isTimestampColumn = (column: string) => column.endsWith("_at") || column === "current_period_end";
+const seedRow = row.superRefine((values, ctx) => {
+  for (const [column, value] of Object.entries(values)) {
+    if (isTimestampColumn(column) && value !== null && !(typeof value === "string" && isZonedTimestamp(value))) {
+      ctx.addIssue({ code: "custom", path: [column], message: `must be an ISO 8601 date-time with a zone, got ${JSON.stringify(value)}` });
+    }
+  }
+});
+
 const seedSchema = z.strictObject(
-  Object.fromEntries(TABLE_NAMES.map((t) => [t, z.array(row).optional()])) as Record<
+  Object.fromEntries(TABLE_NAMES.map((t) => [t, z.array(seedRow).optional()])) as Record<
     (typeof TABLE_NAMES)[number],
-    z.ZodOptional<z.ZodArray<typeof row>>
+    z.ZodOptional<z.ZodArray<typeof seedRow>>
   >,
 );
 

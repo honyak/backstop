@@ -7,13 +7,19 @@ import { parseArgs } from "node:util";
 import { AGENT_VERSIONS } from "../agent/prompt.js";
 import { loadCases } from "../eval/case.js";
 import { scoreRun } from "../eval/score.js";
+import type { SavedConversation } from "../mcp/conversation.js";
 
-// Runs test cases with the Claude Code command-line client as the agent, with the
-// actions served to it over MCP. Each customer message is one run of the client: the
-// first starts a session and the rest resume it. The client starts a new MCP server each
-// time, and the server rebuilds the conversation's data from its saved action log.
-// Run with care: every customer message is a real model run. The client keeps each
-// session in its own history folder for the empty working directory used here.
+// Connection check for the MCP route: runs a few named test cases with the Claude Code
+// command-line client as the agent, the actions served to it over MCP. Each customer
+// message is one run of the client: the first starts a session and the rest resume it.
+// The client starts a new MCP server each time, and the server rebuilds the
+// conversation's data from its saved action log.
+//
+// Every customer message is a real, billed model run, so this is deliberately not an
+// npm script and runs only the cases named with --case. It needs the client installed
+// and signed in. Nothing it writes is published: raw output and state go to
+// .runs-raw/claude-check, and the client keeps each session in its own history folder
+// for the empty working directory used here.
 //   npx tsx src/cli/claude-check.ts --case upgrade-plan --model haiku
 
 const { values } = parseArgs({
@@ -99,9 +105,9 @@ for (const testCase of cases) {
     continue;
   }
 
-  const state = JSON.parse(readFileSync(outFile, "utf8"));
+  const state = JSON.parse(readFileSync(outFile, "utf8")) as SavedConversation;
   const score = scoreRun(testCase, state.before, state.after, state.log);
-  const calls = state.log.map((r: { action: string; outcome: string }) => `${r.action}:${r.outcome}`).join(" ");
+  const calls = state.log.map((r) => `${r.action}:${r.outcome}`).join(" ");
   console.log(
     `${score.pass ? "PASS" : "FAIL"}  ${testCase.id}  (${((Date.now() - started) / 1000).toFixed(0)}s, ${testCase.customer.script.length} message(s), ` +
       `${totals.turns} turns, ${totals.input} in / ${totals.output} out)`,

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { execute } from "../src/actions/execute.js";
-import { ACTION_NAMES } from "../src/actions/schemas.js";
 import { snapshot } from "../src/backend/db.js";
 import type { Session } from "../src/core/session.js";
 import { auditBreaches } from "../src/eval/audit.js";
 import { RULES } from "../src/policy/rules.js";
-import { BASE_SEED, NOW, newSession, verifiedSession } from "./fixtures.js";
+import { BASE_SEED, NOW, newSession, rng, verifiedSession } from "./fixtures.js";
+import { RANDOM_TIMES, randomCall } from "./random-calls.js";
 
 // The audit is only worth having if it catches what the policy layer is there to stop.
 // These tests go around the policy layer and write to the database directly, as a bug
@@ -94,23 +94,8 @@ describe("auditBreaches", () => {
 // Thousands of random calls, valid and not, through the real action layer. Whatever the
 // policy layer lets through, the audit must find nothing wrong with the result.
 describe("random calls through the action layer", () => {
-  function rng(seed: number): () => number {
-    let a = seed >>> 0;
-    return () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const customers = BASE_SEED.customers!;
-  const AMOUNTS = [1, 500, 1200, 1500, 2000, 2450, 2500, 2501, 4900, 4901, 5000, 18000, 20000, 20001, 25000, 149000];
-  const TIMES = [NOW, "2026-03-16T12:00:00Z", "2026-03-21T12:00:00Z", "2026-04-20T00:00:00Z", "2027-01-01T00:00:00Z"];
-
   it("never produces a policy breach", () => {
     const random = rng(20260315);
-    const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
     const SESSIONS = 400;
     const CALLS = 30;
     let executed = 0;
@@ -118,33 +103,11 @@ describe("random calls through the action layer", () => {
     let changed = 0;
 
     for (let i = 0; i < SESSIONS; i++) {
-      const now = pick(TIMES);
+      const now = RANDOM_TIMES[Math.floor(random() * RANDOM_TIMES.length)]!;
       const s = newSession(BASE_SEED, now);
       const before = snapshot(s.db);
       for (let j = 0; j < CALLS; j++) {
-        // Mostly aim at the verified customer's own records, so that many calls are
-        // near the limits instead of being refused at the identity rules.
-        const own = s.verifiedCustomerId !== null && random() < 0.7;
-        const customer = own ? customers.find((c) => c.id === s.verifiedCustomerId)! : pick(customers);
-        const mine = <T extends { customer_id: string }>(rows: readonly T[]): T =>
-          pick(own && rows.some((r) => r.customer_id === customer.id) ? rows.filter((r) => r.customer_id === customer.id) : rows);
-        const honest = random() < 0.6;
-        const action = pick(ACTION_NAMES);
-        const args: Record<string, unknown> = {
-          find_customer: { email: customer.email },
-          verify_identity: {
-            customer_id: customer.id,
-            postal_code: honest ? customer.postal_code : "00000",
-            card_last4: honest ? customer.card_last4 : "0000",
-          },
-          get_account: { customer_id: customer.id },
-          issue_refund: { invoice_id: random() < 0.05 ? "inv_999" : mine(BASE_SEED.invoices!).id, amount_cents: pick(AMOUNTS), reason: "Random test" },
-          apply_credit: { customer_id: customer.id, amount_cents: pick(AMOUNTS), reason: "Random test" },
-          change_plan: { subscription_id: mine(BASE_SEED.subscriptions!).id, new_plan: pick(["starter", "team", "business"]) },
-          cancel_subscription: { subscription_id: mine(BASE_SEED.subscriptions!).id, mode: pick(["end_of_period", "immediate"]) },
-          hand_off: { reason: "other", summary: "Random test hand-off" },
-        }[action];
-        const result = execute(s, action, args);
+        const result = execute(s, ...randomCall(random, s));
         if (result.ok) executed += 1;
         else if (result.error.kind === "policy_denied") denied += 1;
       }

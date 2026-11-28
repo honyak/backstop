@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { ReplayEvent } from "@/lib/events";
+import { actionVerb, plainAction, plainEffect, type ReplayEvent } from "@/lib/events";
 import { CheckIcon, CrossIcon, WarnIcon } from "./Icons";
+import "@/app/explain.css";
 
 type CallEvent = Extract<ReplayEvent, { kind: "call" }>;
 
@@ -12,13 +13,17 @@ const pretty = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v, nu
 function describe(e: ReplayEvent): string {
   if (e.kind === "customer") return "customer message";
   if (e.kind === "agent") return "agent reply";
-  const o = e.outcome === "denied" ? `refused${e.ruleId ? ` by ${e.ruleId}` : ""}` : e.outcome;
-  return `${e.name}, ${o}`;
+  const o =
+    e.outcome === "denied"
+      ? `refused by the policy layer${e.ruleId ? ` (${e.ruleId})` : ""}`
+      : e.outcome === "invalid"
+        ? "not valid, not carried out"
+        : "carried out";
+  return `action the agent tried: ${actionVerb(e.name)}, ${o}`;
 }
 
-function Call({ e, ruleTitles }: { e: CallEvent; ruleTitles: Record<string, string> }) {
+function Call({ e, ruleTitles, techOpen }: { e: CallEvent; ruleTitles: Record<string, string>; techOpen: boolean }) {
   const resultText = e.result === null ? "" : pretty(e.result);
-  const long = resultText.length > 360 || resultText.split("\n").length > 10;
   const title = e.ruleId ? ruleTitles[e.ruleId] : undefined;
   return (
     <div className={`call ${e.outcome}`}>
@@ -27,44 +32,71 @@ function Call({ e, ruleTitles }: { e: CallEvent; ruleTitles: Record<string, stri
           <span className="badge fail"><CrossIcon /> Refused</span>
         )}
         {e.outcome === "executed" && (
-          <span className="badge pass"><CheckIcon /> Executed</span>
+          <span className="badge pass"><CheckIcon /> Carried out</span>
         )}
         {e.outcome === "invalid" && (
-          <span className="badge warn"><WarnIcon /> Invalid</span>
+          <span className="badge warn"><WarnIcon /> Not valid</span>
         )}
-        <span className="call-name">{e.name}</span>
+        <span className="call-plain-title">{plainAction(e.name, e.args)}</span>
+        <code className="call-name">{e.name}</code>
       </div>
-      {e.outcome === "denied" && (
-        <p className="refusal">
-          <strong>Not carried out.</strong> The policy layer refused this call
-          {e.ruleId ? (
-            <>
-              {" "}under rule{" "}
-              <Link href={`/policies/#${e.ruleId}`} className="rid">{e.ruleId}</Link>
-              {title ? <>: <Link href={`/policies/#${e.ruleId}`}>{title}</Link></> : null}
-            </>
-          ) : null}
-          . The data was not changed.
-        </p>
-      )}
-      <div className="call-body">
+      <dl className={`call-check${e.outcome === "denied" ? " refusal" : ""}`}>
         <div>
-          <h4>Arguments</h4>
-          <pre><code>{pretty(e.args)}</code></pre>
+          <dt>Rule check</dt>
+          <dd>
+            {e.outcome === "denied" ? (
+              <>
+                <strong>Refused.</strong> The policy layer stopped this action
+                {e.ruleId ? (
+                  <>
+                    {" "}under rule{" "}
+                    <Link href={`/policies/#${e.ruleId}`} className="rid">{e.ruleId}</Link>
+                    {title ? <>: <Link href={`/policies/#${e.ruleId}`}>{title}</Link></> : null}
+                  </>
+                ) : null}
+                .
+              </>
+            ) : e.outcome === "invalid" ? (
+              <>Not carried out. The request did not fit the action or the account as it stood.</>
+            ) : (
+              <>Passed. No rule stood in the way.</>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Change to the account</dt>
+          <dd>{plainEffect(e)}</dd>
         </div>
         {e.message && (
           <div>
-            <h4>{e.outcome === "denied" ? "Message returned to the agent" : "Error returned to the agent"}</h4>
-            <p style={{ margin: 0, overflowWrap: "anywhere" }}>{e.message}</p>
+            <dt>{e.outcome === "denied" ? "What the agent was told" : "Error the agent was told"}</dt>
+            <dd className="told">{e.message}</dd>
           </div>
         )}
-        {!e.message && e.result !== null && (
-          <details className="result-details" open={!long}>
-            <summary>Result</summary>
-            <pre><code>{resultText}</code></pre>
-          </details>
-        )}
-      </div>
+      </dl>
+      <details className="tech" open={techOpen}>
+        <summary>
+          Technical detail<span className="sr-only">: {e.name}</span>
+        </summary>
+        <div className="call-body">
+          <div>
+            <h4>Arguments</h4>
+            <pre tabIndex={0}><code>{pretty(e.args)}</code></pre>
+          </div>
+          {e.outcome === "denied" && e.ruleId && (
+            <div>
+              <h4>Rule id</h4>
+              <p style={{ margin: 0 }}><code>{e.ruleId}</code></p>
+            </div>
+          )}
+          {!e.message && e.result !== null && (
+            <div>
+              <h4>Result</h4>
+              <pre tabIndex={0}><code>{resultText}</code></pre>
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
@@ -83,6 +115,8 @@ export function Replay({
   const total = events.length;
   // null: every event is shown. A number: that many events are shown and the last is current.
   const [shown, setShown] = useState<number | null>(null);
+  // Technical detail starts folded; one button opens or folds it on every action at once.
+  const [tech, setTech] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
   const stepping = shown !== null;
 
@@ -126,13 +160,17 @@ export function Replay({
           <button type="button" className="btn" onClick={() => setShown(null)} disabled={shown === null} aria-pressed={shown === null}>
             Show all
           </button>
+          <button type="button" className="btn" onClick={() => setTech((t) => !t)}>
+            {tech ? "Hide technical detail" : "Show technical detail"}
+          </button>
           <span className="status" role="status" aria-live="polite">
             {shown === null
               ? `All ${total} steps shown`
               : `Step ${shown} of ${total}: ${describe(events[shown - 1]!)}`}
           </span>
           <span className="hint">
-            Keys: <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> to step, <kbd>Esc</kbd> to show all.
+            Keys: <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> to step, <kbd>Esc</kbd> to show all. Technical detail on each action
+            shows the exact arguments and result as recorded.
           </span>
         </div>
         {total === 0 ? (
@@ -146,11 +184,19 @@ export function Replay({
                 <li key={i} className={cls} aria-current={current ? "step" : undefined}>
                   <div className="ev-label">
                     <span className="n">{i + 1}.</span>
-                    {e.kind === "customer" && "Customer"}
-                    {e.kind === "agent" && "Agent"}
-                    {e.kind === "call" && `Agent action ${numbered[i]}`}
+                    {e.kind === "customer" && "Customer message"}
+                    {e.kind === "agent" && "Agent reply"}
+                    {e.kind === "call" && (
+                      <>
+                        Action the agent tried <span className="ev-sub">action {numbered[i]}</span>
+                      </>
+                    )}
                   </div>
-                  {e.kind === "call" ? <Call e={e} ruleTitles={ruleTitles} /> : <div className="bubble">{e.text}</div>}
+                  {e.kind === "call" ? (
+                    <Call key={tech ? "t" : "f"} e={e} ruleTitles={ruleTitles} techOpen={tech} />
+                  ) : (
+                    <div className="bubble">{e.text}</div>
+                  )}
                 </li>
               );
             })}

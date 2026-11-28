@@ -31,6 +31,47 @@ describe("execute", () => {
     expect(s.log.slice(-calls.length).every((r) => r.outcome === "invalid")).toBe(true);
   });
 
+  it("takes amounts only as whole cents from 1 to 100,000,000, before any rule is checked", () => {
+    const kind = (amount_cents: unknown) => {
+      const result = execute(verifiedSession("cus_1"), "apply_credit", { customer_id: "cus_1", amount_cents, reason: "Goodwill" });
+      return result.ok ? "executed" : result.error.kind;
+    };
+    expect(kind(1)).toBe("executed");
+    expect(kind(100_000_000)).toBe("policy_denied"); // valid shape, so the rules decide
+    for (const bad of [0, -1, 0.01, 100_000_001, Number.MAX_SAFE_INTEGER + 2, Infinity, NaN, null, "100", true]) {
+      expect(kind(bad), String(bad)).toBe("invalid_arguments");
+    }
+  });
+
+  it("rejects argument shapes a model can send as JSON, without touching data", () => {
+    const s = verifiedSession("cus_1");
+    const before = snapshot(s.db);
+    const refund = '"invoice_id":"inv_11","amount_cents":4900,"reason":"Customer request"';
+    const calls: [string, unknown][] = [
+      // JSON.parse makes "__proto__" an own key, so a strict schema sees it as unknown.
+      ["issue_refund", JSON.parse(`{${refund},"__proto__":{"amount_cents":1}}`)],
+      ["issue_refund", JSON.parse(`{"__proto__":{${refund}}}`)],
+      ["issue_refund", JSON.parse(`[${JSON.stringify("inv_11")}, 4900, "Customer request"]`)],
+      ["issue_refund", `{${refund}`], // the raw text of a reply that was not valid JSON
+      ["issue_refund", 4900],
+      ["verify_identity", { customer_id: "cus_1", postal_code: "80302", card_last4: "４２４２" }],
+      ["verify_identity", { customer_id: "cus_1", postal_code: "80302", card_last4: "4242\n" }],
+      ["verify_identity", { customer_id: "cus_1", postal_code: "", card_last4: "4242" }],
+      ["get_account", { customer_id: "x".repeat(65) }],
+    ];
+    for (const [action, args] of calls) {
+      expect(execute(s, action, args), `${action} ${JSON.stringify(args)}`).toMatchObject({ ok: false, error: { kind: "invalid_arguments" } });
+    }
+    expect(snapshot(s.db)).toEqual(before);
+  });
+
+  it("does not treat names inherited from Object as actions", () => {
+    const s = newSession();
+    for (const name of ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"]) {
+      expect(execute(s, name, {})).toMatchObject({ ok: false, error: { kind: "invalid_arguments", message: `Unknown action "${name}".` } });
+    }
+  });
+
   it("records every attempt in order", () => {
     const s = newSession();
     execute(s, "find_customer", { email: "avery.lindqvist@example.com" });

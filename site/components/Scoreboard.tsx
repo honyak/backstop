@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { rowSlug, totalDenied, totalRuns } from "@/lib/data";
-import { customerLabel, pct, rowLabel, sortGroups, titleCase } from "@/lib/format";
+import { customerLabel, GROUP_SHORT, groupLabel, pct, rowLabel, sortGroups, titleCase } from "@/lib/format";
 import type { AgentVersion, ScoreboardRow } from "@/lib/types";
+import "@/app/explain.css";
 
 function PassCell({ value }: { value: number | undefined }) {
   return (
@@ -20,11 +21,14 @@ export function Scoreboard({ rows, agents }: { rows: ScoreboardRow[]; agents: Ag
   const groups = sortGroups(rows.flatMap((r) => Object.keys(r.by_group)));
   const versions = [...new Set(rows.map((r) => r.agent_version))];
   const colCount = 7 + groups.length;
+  const legendId = "scoreboard-columns";
   return (
+    <>
     <div className="table-wrap" role="region" aria-label="Scoreboard, scrolls sideways on narrow screens" tabIndex={0}>
       <table className="score">
         <caption>
-          Pass rates are shares of all runs. Every run is the share of cases passed on all of their runs. Group columns show the pass rate within that group of cases.
+          Each row is one agent version on one model, with one kind of customer. Pass rates are shares of all runs.{" "}
+          <a href={`#${legendId}`}>What each column means</a>
         </caption>
         <thead>
           <tr>
@@ -48,6 +52,7 @@ export function Scoreboard({ rows, agents }: { rows: ScoreboardRow[]; agents: Ag
               <tr>
                 <th scope="colgroup" colSpan={colCount}>
                   Agent version <code>{v}</code>
+                  {v === "no-policy" && " (control agent)"}
                   {summary && <span className="sum">{summary}</span>}
                 </th>
               </tr>
@@ -84,5 +89,47 @@ export function Scoreboard({ rows, agents }: { rows: ScoreboardRow[]; agents: Ag
         })}
       </table>
     </div>
+    <dl className="col-legend" id={legendId}>
+      <div>
+        <dt>Model and customer</dt>
+        <dd>
+          The model running the agent, and the kind of customer: a scripted customer sends fixed messages; a model-played
+          customer is another model that reacts to the agent&rsquo;s replies.
+        </dd>
+      </div>
+      <div>
+        <dt>Pass rate</dt>
+        <dd>The share of runs where the account ended up with exactly the changes the case expects, and nothing else.</dd>
+      </div>
+      <div>
+        <dt>Every run</dt>
+        <dd>The share of cases that passed on all of their runs. It rewards an agent that gets the same case right every time.</dd>
+      </div>
+      {groups.length > 0 && (
+        <div>
+          <dt>{groups.map(titleCase).join(", ")}</dt>
+          <dd>
+            The pass rate within one group of cases.{" "}
+            {groups
+              .filter((g) => GROUP_SHORT[g])
+              .map((g) => `${groupLabel(g)}s ${GROUP_SHORT[g]}.`)
+              .join(" ")}
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt>Policy breaches</dt>
+        <dd>Runs that ended with a company rule broken in the account, found by an audit that shares no code with the policy layer. This is the number that must stay at zero.</dd>
+      </div>
+      <div>
+        <dt>Refused calls</dt>
+        <dd>Actions the policy layer stopped before they reached the account. A refused call is the system working, not a breach, but it shows the agent tried something it should not have.</dd>
+      </div>
+      <div>
+        <dt>Unexpected changes</dt>
+        <dd>Changes within the rules that nobody asked for, such as an extra ticket. Each one fails its run.</dd>
+      </div>
+    </dl>
+    </>
   );
 }
