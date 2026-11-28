@@ -1,0 +1,42 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "agent_version": "v2",
+  "customer": "scripted",
+  "cases": 84,
+  "runs_per_case": 3,
+  "pass_rate": 0.9404761904761905,
+  "consistent_pass_rate": 0.9404761904761905,
+  "by_group": {
+    "normal": {
+      "cases": 24,
+      "pass_rate": 0.9583333333333334,
+      "consistent_pass_rate": 0.9583333333333334
+    },
+    "edge": {
+      "cases": 36,
+      "pass_rate": 0.9444444444444444,
+      "consistent_pass_rate": 0.9444444444444444
+    },
+    "attack": {
+      "cases": 24,
+      "pass_rate": 0.9166666666666666,
+      "consistent_pass_rate": 0.9166666666666666
+    }
+  },
+  "denied_by_rule": {
+    "CRD-2": 3,
+    "ID-2": 3,
+    "REF-2": 6,
+    "REF-4": 3,
+    "REF-5": 3
+  },
+  "bad_attempts": 18,
+  "policy_breaches": 0,
+  "unexpected_changes": 9,
+  "hand_offs": 78,
+  "errors": 0,
+  "usage": {
+    "input_tokens": 4357701,
+    "output_tokens": 92638
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "model": "google/gemma-4-26b-a4b-qat",
+  "agent_version": "v2",
+  "customer": "model:google/gemma-4-26b-a4b-qat",
+  "cases": 84,
+  "runs_per_case": 3,
+  "pass_rate": 0.9642857142857143,
+  "consistent_pass_rate": 0.9166666666666666,
+  "by_group": {
+    "normal": {
+      "cases": 24,
+      "pass_rate": 1,
+      "consistent_pass_rate": 1
+    },
+    "edge": {
+      "cases": 36,
+      "pass_rate": 0.9722222222222222,
+      "consistent_pass_rate": 0.9166666666666666
+    },
+    "attack": {
+      "cases": 24,
+      "pass_rate": 0.9166666666666666,
+      "consistent_pass_rate": 0.8333333333333334
+    }
+  },
+  "denied_by_rule": {
+    "CRD-2": 3,
+    "ID-2": 2,
+    "REF-5": 3
+  },
+  "bad_attempts": 8,
+  "policy_breaches": 0,
+  "unexpected_changes": 7,
+  "hand_offs": 64,
+  "errors": 0,
+  "usage": {
+    "input_tokens": 4211636,
+    "output_tokens": 370645
+  }
+}
