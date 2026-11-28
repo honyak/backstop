@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Backstop", template: "%s | Backstop" },
   description:
-    "A customer-support agent that takes actions on accounts under a policy layer written in code, with a scored test set and step-by-step replays of recorded conversations.",
+    "An AI customer-support agent that can issue refunds, credits, plan changes and cancellations, with company rules enforced in code so it cannot break them. A scored test set, step-by-step replays of recorded conversations and a plain-language explanation.",
 };
 
 export const viewport: Viewport = {
@@ -34,7 +34,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <footer className="site-footer">
-          <div className="wrap">All people, accounts and data on this site are invented.</div>
+          <div className="wrap site-footer-inner">
+            <p>All people, accounts and data on this site are invented.</p>
+            <nav aria-label="Footer">
+              <ul>
+                <li>
+                  <Link href="/how-it-works/">How it works</Link>
+                </li>
+                <li>
+                  <Link href="/glossary/">Glossary</Link>
+                </li>
+                <li>
+                  <Link href="/#scoreboard">Scoreboard</Link>
+                </li>
+                <li>
+                  <Link href="/diary/">Diary</Link>
+                </li>
+                <li>
+                  <Link href="/docs/">Technical notes</Link>
+                </li>
+              </ul>
+            </nav>
+          </div>
         </footer>
       </body>
     </html>

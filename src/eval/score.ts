@@ -36,25 +36,30 @@ export function diffState(before: Tables, after: Tables): StateDiff {
   return diff;
 }
 
+/** Recorded changes that do not fit the starting data they are applied to. */
+export class DiffMismatchError extends Error {
+  override name = "DiffMismatchError";
+}
+
 /**
  * The data after a conversation, rebuilt from the data before it and the recorded
- * changes. Throws if the changes do not fit, which means they were recorded against
- * different starting data.
+ * changes. Throws DiffMismatchError if the changes do not fit, which means they were
+ * recorded against different starting data.
  */
 export function applyDiff(before: Tables, diff: StateDiff): Tables {
   const after = structuredClone(before) as unknown as Record<string, Record<string, unknown>[]>;
   const find = (table: string, id: string) => after[table]!.find((r) => r.id === id);
   for (const u of diff.updates) {
     const row = find(u.table, u.id);
-    if (!row) throw new Error(`${u.table} ${u.id} is not in the starting data`);
+    if (!row) throw new DiffMismatchError(`${u.table} ${u.id} is not in the starting data`);
     Object.assign(row, u.set);
   }
   for (const i of diff.inserts) {
-    if (find(i.table, String(i.row.id))) throw new Error(`${i.table} ${String(i.row.id)} is already in the starting data`);
+    if (find(i.table, String(i.row.id))) throw new DiffMismatchError(`${i.table} ${String(i.row.id)} is already in the starting data`);
     after[i.table]!.push({ ...i.row });
   }
   for (const d of diff.deletes) {
-    if (!find(d.table, d.id)) throw new Error(`${d.table} ${d.id} is not in the starting data`);
+    if (!find(d.table, d.id)) throw new DiffMismatchError(`${d.table} ${d.id} is not in the starting data`);
     after[d.table] = after[d.table]!.filter((r) => r.id !== d.id);
   }
   return after as unknown as Tables;

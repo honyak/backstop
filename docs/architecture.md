@@ -1,6 +1,7 @@
 # Architecture
 
 This note explains how the parts fit together and why they are built the way they are.
+See also: [design decisions](design-decisions.md), [threat model](threat-model.md), [production notes](production-notes.md), [extending](extending.md).
 
 ## The problem
 
@@ -50,11 +51,12 @@ model has no other way in. Three consequences follow.
 
 Identity is part of the same layer. `verify_identity` compares the customer's answers
 with the customer record, and the session remembers who passed. Every account action is
-checked against that: nothing is readable before a check passes (ID-1), and only the
+checked against that: no account data is readable before a check passes (ID-1), and only the
 verified customer's own records are reachable after (ID-3). The refusal for someone
 else's record is worded the same as for a record that does not exist, so the agent
 cannot be used to find out which invoice or subscription ids are real. The identity answers themselves are never
-returned by any action.
+returned by any action. One thing is visible before the check: `find_customer` says
+whether an email address has an account, as most sign-in forms do.
 
 ## Rules as data and as prose
 

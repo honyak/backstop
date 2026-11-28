@@ -35,8 +35,16 @@ export interface Session {
   log: ActionRecord[];
 }
 
+/**
+ * An ISO 8601 date-time with an explicit zone ("Z" or "+01:00"). Without a zone,
+ * Date.parse reads a date-time as local time, so day limits would depend on the machine.
+ */
+export function isZonedTimestamp(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) && !Number.isNaN(Date.parse(value));
+}
+
 export function createSession(db: Db, now: string): Session {
-  if (Number.isNaN(Date.parse(now))) throw new Error(`Invalid session time: ${now}`);
+  if (!isZonedTimestamp(now)) throw new Error(`Invalid session time: ${now}`);
   return { db, now, verifiedCustomerId: null, failedVerifications: 0, log: [] };
 }
 

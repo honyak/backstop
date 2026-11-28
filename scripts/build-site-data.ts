@@ -113,4 +113,22 @@ write(
 const diary = join(root, "docs", "diary.md");
 write("diary.json", { markdown: existsSync(diary) ? readFileSync(diary, "utf8") : "" });
 
+// The technical notes, in reading order. The title is each file's first heading.
+const DOCS: [slug: string, summary: string][] = [
+  ["architecture", "How the parts fit together and why they are built this way."],
+  ["design-decisions", "Each main decision: the alternatives, why this one, and what it costs."],
+  ["threat-model", "What the policy layer defends against, and what it does not."],
+  ["production-notes", "What would change to put this in front of real customers."],
+  ["extending", "How to add a rule, an action, a test case or an agent version."],
+];
+write(
+  "docs.json",
+  DOCS.flatMap(([slug, summary]) => {
+    const file = join(root, "docs", `${slug}.md`);
+    if (!existsSync(file)) return [];
+    const markdown = readFileSync(file, "utf8");
+    return [{ slug, summary, title: /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? slug, markdown }];
+  }),
+);
+
 console.log(`site data: ${scoreboard.length} scoreboard rows, ${cases.length} cases, ${rules.length} rules -> site/data`);

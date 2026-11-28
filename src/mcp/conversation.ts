@@ -22,12 +22,19 @@ export interface Conversation {
  * depends only on the data and the conversation's fixed time.
  *
  * It lets a client that starts a new server process for every customer message carry
- * one conversation across several messages.
+ * one conversation across several messages. Throws if a call gives a different result
+ * the second time, because the client would then be talking to a different
+ * conversation than the one it saw, for example after the seed data changed.
  */
 export function openConversation(seed: SeedData, now: string, earlier?: Pick<SavedConversation, "log">): Conversation {
   const db = openDb(seed);
   const session = createSession(db, now);
   const before = snapshot(db);
-  for (const record of earlier?.log ?? []) execute(session, record.action, record.args);
+  for (const record of earlier?.log ?? []) {
+    const result = execute(session, record.action, record.args);
+    if (JSON.stringify(result) !== JSON.stringify(record.result)) {
+      throw new Error(`Saved call ${record.index} (${record.action}) gives a different result when run again on this data.`);
+    }
+  }
   return { session, saved: () => ({ before, after: snapshot(db), log: session.log }) };
 }

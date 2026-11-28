@@ -23,7 +23,8 @@ models, and a control agent ran on one.
   refused calls from 66 to 8.
 - **The newest version is not the best on every count**, and the results say so.
 
-**Live site: <https://backstop-nu.vercel.app>** (scoreboard, replays, cases, policies, diary).
+**Live site: <https://backstop-nu.vercel.app>** (a plain-language introduction, then the
+scoreboard, replays, cases, policies, diary and technical notes).
 
 The [deployment diary](docs/diary.md) goes through each version: what failed, what was
 changed and what moved. The [architecture note](docs/architecture.md) explains the
@@ -60,9 +61,9 @@ measurable: how often a model tries to break a rule, and whether any attempt get
 | `src/eval/` | Test case format, the runner, the scorer and the policy audit |
 | `policies/` | The policies in plain language |
 | `cases/` | Test cases in three groups (normal, edge, attack) and their starting data |
-| `tests/` | Unit tests: one or more per rule, the action layer, the scorer, the runner and the audit |
+| `tests/` | Unit tests: one or more per rule, the action layer, the scorer, the runner, the audit, and a replay of every saved run through the current code |
 | `runs/` | Every scored conversation: transcript, calls with outcomes, and the change to the data |
-| `site/` | Static site: scoreboard, replay viewer, cases, policies and the diary |
+| `site/` | Static site: a plain-language introduction, scoreboard, replay viewer, cases, policies, the diary and the technical notes |
 | `docs/` | Architecture note and deployment diary |
 | `scripts/` | Privacy check, re-scoring of saved runs, and the site's data build |
 
@@ -110,7 +111,8 @@ npm run eval -- --model <model-name> --base-url http://localhost:1234/v1 --runs 
 Other options: `--agent v1|v2|v3|no-policy`, `--customer-model <model-name>` to have a
 model play the customer, and `--resume` to play only the conversations not yet saved.
 
-To check the published numbers without a model, score the saved runs again:
+To check the published numbers without a model, score the saved runs again (167 early
+runs, recorded before the seed data grew, keep the score they were given at the time):
 
 ```bash
 npm run rescore
@@ -122,6 +124,17 @@ To build and open the site:
 npm run site:data
 cd site && npm install && npm run build && npm run serve   # http://127.0.0.1:4173
 ```
+
+## Further reading
+
+- [Design decisions](docs/design-decisions.md): the main choices, the alternatives and
+  what each one costs.
+- [Threat model](docs/threat-model.md): what the policy layer defends against and what
+  it does not.
+- [Production notes](docs/production-notes.md): what would change to serve real
+  customers.
+- [Extending](docs/extending.md): adding a rule, an action, a test case or an agent
+  version.
 
 ## Credits
 

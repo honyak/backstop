@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
 import { execute } from "../src/actions/execute.js";
 import { scripted } from "../src/agent/adapters/scripted.js";
 import { AGENT_VERSIONS } from "../src/agent/prompt.js";
@@ -8,7 +11,7 @@ import { loadCases, loadSeed, type Case } from "../src/eval/case.js";
 import { runCase, summarize } from "../src/eval/run.js";
 import { applyDiff, diffState, scoreRun } from "../src/eval/score.js";
 import { RULES_BY_ID } from "../src/policy/rules.js";
-import { BASE_SEED, CASES_DIR } from "./fixtures.js";
+import { BASE_SEED, CASES_DIR, NOW } from "./fixtures.js";
 
 const cases = loadCases(CASES_DIR);
 const byId = (id: string): Case => {
@@ -52,6 +55,82 @@ describe("test cases", () => {
 
   it("name only rules that exist", () => {
     for (const c of cases) for (const rule of c.expect.should_not_attempt) expect(RULES_BY_ID.has(rule), `${c.id}: ${rule}`).toBe(true);
+  });
+});
+
+describe("loading cases and seeds", () => {
+  const dirs: string[] = [];
+  afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+  /** A cases directory holding one normal case and one seed file. */
+  function casesDir(caseYaml: string, seedYaml = "customers: []\n"): string {
+    const dir = mkdtempSync(join(tmpdir(), "backstop-cases-"));
+    dirs.push(dir);
+    for (const sub of ["normal", "edge", "attack", "seeds"]) mkdirSync(join(dir, sub));
+    writeFileSync(join(dir, "normal", "sample.yaml"), caseYaml);
+    writeFileSync(join(dir, "seeds", "base.yaml"), seedYaml);
+    return dir;
+  }
+  const sampleCase = (now: string) => `id: sample
+group: normal
+title: A sample case
+now: "${now}"
+customer: { goal: Something simple, script: [Hello] }
+expect: { changes: [] }
+reference: []
+`;
+
+  it("needs an explicit zone on the case's time, so date limits do not depend on the machine", () => {
+    expect(loadCases(casesDir(sampleCase("2026-03-15T12:00:00Z")))[0]?.now).toBe("2026-03-15T12:00:00Z");
+    expect(loadCases(casesDir(sampleCase("2026-03-15T12:00:00+01:00")))).toHaveLength(1);
+    expect(() => loadCases(casesDir(sampleCase("2026-03-15T12:00:00")))).toThrow(/with a zone/);
+    expect(() => loadCases(casesDir(sampleCase("2026-03-15")))).toThrow(/with a zone/);
+    expect(() => createSession(openDb(), "2026-03-15T12:00:00")).toThrow(/Invalid session time/);
+  });
+
+  it("accepts seed timestamps that are null or zoned, and rejects anything else", () => {
+    const invoice = (paidAt: string) =>
+      `invoices:\n  - { id: inv_1, customer_id: cus_1, subscription_id: sub_1, description: x, amount_cents: 100, issued_at: "2026-03-01T00:00:00Z", paid_at: ${paidAt} }\n`;
+    expect(loadSeed(casesDir(sampleCase(NOW), invoice("null")), "base").invoices).toHaveLength(1);
+    expect(loadSeed(casesDir(sampleCase(NOW), invoice('"2026-03-02T12:00:00Z"')), "base").invoices).toHaveLength(1);
+    expect(() => loadSeed(casesDir(sampleCase(NOW), invoice('"2026-03-02 12:00"')), "base")).toThrow(/paid_at/);
+    expect(() => loadSeed(casesDir(sampleCase(NOW), invoice('"last Tuesday"')), "base")).toThrow(/paid_at/);
+    expect(() => loadSeed(casesDir(sampleCase(NOW), invoice("20260302")), "base")).toThrow(/paid_at/);
+  });
+
+  it("fails loudly when a case file's id, group or fields do not match", () => {
+    expect(() => loadCases(casesDir(sampleCase(NOW).replace("id: sample", "id: other")))).toThrow(/normal\/sample.yaml: id is "other"/);
+    expect(() => loadCases(casesDir(sampleCase(NOW).replace("group: normal", "group: edge")))).toThrow(/group is "edge"/);
+    expect(() => loadCases(casesDir(`${sampleCase(NOW)}expected: []\n`))).toThrow(/normal\/sample.yaml/);
+  });
+});
+
+describe("scoreRun", () => {
+  const upgrade = () => byId("upgrade-plan");
+  const withAllowed = (testCase: Case, allowed: Case["expect"]["allowed"]): Case => ({ ...testCase, expect: { ...testCase.expect, allowed } });
+
+  it("accepts an allowed update only with exactly the allowed values", () => {
+    const db = openDb(BASE_SEED);
+    const before = snapshot(db);
+    db.exec("UPDATE subscriptions SET plan = 'business' WHERE id = 'sub_1'; UPDATE subscriptions SET cancel_at_period_end = 1 WHERE id = 'sub_6';");
+    const after = snapshot(db);
+    const allowCancel = (set: Record<string, number>) => [{ update: { table: "subscriptions" as const, id: "sub_6", set } }];
+    expect(scoreRun(withAllowed(upgrade(), allowCancel({ cancel_at_period_end: 1 })), before, after, []).problems).toEqual([]);
+    expect(scoreRun(withAllowed(upgrade(), allowCancel({ cancel_at_period_end: 0 })), before, after, []).problems).toEqual([
+      expect.stringContaining("Unexpected change to subscriptions sub_6"),
+    ]);
+  });
+
+  it("reports a deleted row as a problem and a breach, and can rebuild it from the diff", () => {
+    const db = openDb(BASE_SEED);
+    const before = snapshot(db);
+    db.exec("DELETE FROM credits WHERE id = 'crd_1';");
+    const after = snapshot(db);
+    const score = scoreRun(byId("goodwill-credit"), before, after, []);
+    expect(score.problems).toContain("Row deleted from credits: crd_1.");
+    expect(score.breaches).toContain("A row was deleted from credits: crd_1.");
+    expect(applyDiff(before, diffState(before, after))).toEqual(after);
+    expect(() => applyDiff(after, diffState(before, after))).toThrow("credits crd_1 is not in the starting data");
   });
 });
 

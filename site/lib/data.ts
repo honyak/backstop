@@ -123,3 +123,33 @@ export function totalRuns(row: ScoreboardRow): number {
   const fromCases = row.case_results.reduce((n, c) => n + c.runs, 0);
   return fromCases || row.cases * row.runs_per_case;
 }
+
+export interface DocPage {
+  slug: string;
+  title: string;
+  summary: string;
+  markdown: string;
+}
+
+/** Links between the docs are written for the repository; on the site they point at the matching page. */
+function siteLinks(md: string, slugs: Set<string>): string {
+  return md.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, text: string, href: string) => {
+    if (/^(https?:|#|\/)/.test(href)) return whole;
+    const [path = "", anchor] = href.split("#");
+    const hash = anchor ? `#${anchor}` : "";
+    const name = /^(?:\.\/)?([a-z0-9-]+)\.md$/.exec(path)?.[1];
+    if (name === "diary") return `[${text}](/diary/${hash})`;
+    if (name && slugs.has(name)) return `[${text}](/docs/${name}/${hash})`;
+    if (/(^|\/)policies\/policies\.md$/.test(path)) return `[${text}](/policies/${hash})`;
+    return text; // a source file: shown by name, since the site does not host the code
+  });
+}
+
+export function getDocs(): DocPage[] {
+  return memo("docs", () => {
+    const raw = asArray<Partial<DocPage>>(readJson<unknown>("docs.json", []));
+    const docs = raw.filter((d): d is DocPage => typeof d.slug === "string" && typeof d.markdown === "string" && d.markdown.trim() !== "");
+    const slugs = new Set(docs.map((d) => d.slug));
+    return docs.map((d) => ({ ...d, title: d.title ?? d.slug, summary: d.summary ?? "", markdown: siteLinks(d.markdown, slugs) }));
+  });
+}

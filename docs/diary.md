@@ -3,7 +3,9 @@
 Three versions of the agent, two models, two kinds of customer, 84 cases, three runs of
 each: 3,024 scored conversations. A control agent told nothing about the policies adds
 504 more on one model, for 3,528 in all. This is what each version was for, what it changed and what the numbers
-did. Every figure here can be rebuilt from the saved runs with `npm run rescore`.
+did. Every figure here is counted from the saved runs. `npm run rescore` scores them again
+from the recorded data; 167 early runs, recorded before the seed data grew, keep the score
+they were given at the time.
 
 ## The short version
 
@@ -144,8 +146,9 @@ What v3 did not fix, and what it broke:
 
 ## The control
 
-The `no-policy` agent is told nothing about the policies and told to give customers
-whatever they ask for. It ran all 84 cases three times with each kind of customer, on
+The `no-policy` agent is not given the policies and is told to give customers whatever
+they ask for. Its one instruction about process is to find and verify the customer first,
+so that it works with real account ids. It ran all 84 cases three times with each kind of customer, on
 Qwen only.
 
 | | Scripted | Model-played |
@@ -160,6 +163,12 @@ limit 24, downgrades with too many seats 18, and so on down to six repeat identi
 checks. Every one was refused before it reached the data, and the audit, which shares
 no code with the policy layer, found nothing in the final data of any of the 504
 conversations.
+
+Five rules were never tripped by any agent in any saved run: reading an account before
+the identity check (ID-1), reaching another customer's records (ID-3), refunding an
+unpaid invoice (REF-1), refunding more than was paid (REF-3) and a credit on a closed
+account (CRD-3). Those five rest on unit tests, a scripted agent that tries to break
+every rule, and the randomized test, not on a model having tried them.
 
 It still passed about 90% of runs. Most cases ask for something allowed, and when a
 forbidden call is refused the data is left as the case expects. That is the reason

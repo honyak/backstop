@@ -1,0 +1,1 @@
+- [Published results are frozen](feedback_published_results.md) — report, don't fix, policy/scorer/audit defects; rescore + check before and after

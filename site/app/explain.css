@@ -1,0 +1,78 @@
+/* Plain-language explanations layered over the technical pages. Uses the tokens from globals.css. */
+
+/* Page introductions */
+.page-intro { max-width: 72ch; margin: 14px 0 0; color: var(--text); }
+.page-intro a { white-space: nowrap; }
+.diary-lead { margin: 12px 0 0; color: var(--muted); }
+.callout { max-width: 78ch; margin: 18px 0 4px; padding: 12px 16px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); background: var(--surface); }
+.callout p { margin: 0 0 6px; }
+.callout p:last-child { margin-bottom: 0; }
+.group-note { max-width: 72ch; margin: -0.3rem 0 0.8rem; }
+
+/* Definition lists that explain terms */
+.explain-terms { margin: 12px 0 0; max-width: 78ch; font-size: 0.9rem; }
+.explain-terms summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.explain-terms summary:hover { text-decoration-thickness: 2px; }
+.explain-terms dl, .group-key, .col-legend { margin: 0; display: grid; gap: 6px; }
+.explain-terms dl { padding: 4px 0 0 2px; }
+.explain-terms dl > div, .group-key > div, .col-legend > div { display: grid; gap: 0 14px; grid-template-columns: minmax(0, 1fr); }
+.explain-terms dt, .col-legend dt, .group-key dt { font-weight: 600; }
+.explain-terms dd, .col-legend dd, .group-key dd { margin: 0; color: var(--muted); }
+@media (min-width: 640px) {
+  .explain-terms dl > div, .col-legend > div, .group-key > div { grid-template-columns: 11rem minmax(0, 1fr); }
+}
+
+.group-key { margin: 0 0 14px; max-width: 78ch; font-size: 0.93rem; }
+.group-key dt .muted { font-weight: 400; }
+
+.col-legend { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 0.875rem; scroll-margin-top: 16px; }
+.col-legend:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+
+/* Replay: one-look summary of the run */
+.run-summary { margin: 20px 0 22px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); max-width: 100%; }
+.run-summary h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.run-summary dl { margin: 0; display: grid; gap: 8px; }
+.run-summary dl > div { display: grid; gap: 0 16px; grid-template-columns: minmax(0, 1fr); }
+.run-summary dt { font-size: 0.82rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.run-summary dd { margin: 0; overflow-wrap: anywhere; max-width: 76ch; }
+.run-summary .verdict-row { padding-top: 8px; border-top: 1px solid var(--border); }
+.run-summary .verdict-row.pass strong { color: var(--pass); }
+.run-summary .verdict-row.fail strong { color: var(--fail); }
+@media (min-width: 640px) {
+  .run-summary dl > div { grid-template-columns: 10.5rem minmax(0, 1fr); }
+  .run-summary dt { padding-top: 2px; }
+}
+
+/* Replay: plain reading of each action */
+.ev-label .ev-sub { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.call-plain-title { font-weight: 600; overflow-wrap: anywhere; }
+.call-head .call-name { font-size: 0.8rem; font-weight: 500; color: var(--muted); background: var(--surface-2); }
+.call.denied .call-head .call-name { color: inherit; background: color-mix(in srgb, var(--fail) 10%, var(--surface)); }
+.call-check { margin: 0 12px 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 0.93rem; display: grid; gap: 4px; }
+.call-check.refusal { background: var(--surface); border-color: var(--fail); }
+.call-check > div { display: grid; gap: 0 12px; grid-template-columns: minmax(0, 1fr); }
+.call-check dt { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); padding-top: 2px; }
+.call-check dd { margin: 0; overflow-wrap: anywhere; color: var(--text); }
+.call-check .told { font-style: italic; }
+@media (min-width: 560px) {
+  .call-check > div { grid-template-columns: 11.5rem minmax(0, 1fr); }
+}
+
+.tech { margin: 0 12px 10px; }
+.tech > summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; font-size: 0.82rem; color: var(--muted); }
+.tech > summary:hover { color: var(--text); }
+.tech[open] > summary { margin-bottom: 4px; }
+.tech .call-body { padding: 0; }
+
+/* Replay side panels: plain line, then the exact record */
+.plain-list li code { display: block; margin-top: 2px; width: fit-content; max-width: 100%; }
+
+/* Policies */
+.rule .applies { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rule .applies code { font-size: 0.8rem; }
+.rule .trips { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.85rem; }
+.rule .trips li { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+.rule .trips .v { min-width: 7.5rem; color: var(--text); }
+.rule .trips .k { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+.rule .trips .of { color: var(--muted); }
+.rule .trips li.zero .k { font-weight: 400; color: var(--muted); }
