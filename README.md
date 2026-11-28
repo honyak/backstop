@@ -23,6 +23,8 @@ models, and a control agent ran on one.
   refused calls from 66 to 8.
 - **The newest version is not the best on every count**, and the results say so.
 
+**Live site: <https://backstop-nu.vercel.app>** (scoreboard, replays, cases, policies, diary).
+
 The [deployment diary](docs/diary.md) goes through each version: what failed, what was
 changed and what moved. The [architecture note](docs/architecture.md) explains the
 design. The site in [`site/`](site/) shows the scoreboard and replays the first run of
