@@ -4,10 +4,28 @@ A customer-support agent that takes actions on accounts (refunds, credits, plan 
 cancellations) for an invented subscription software company, built so that it cannot
 break company policy, with a test set that measures how often it gets the outcome right.
 
-**Status: in progress.** The backend, the actions, the policy layer, the agent loop, the
-scorer, a separate policy audit and 84 test cases (24 normal, 36 edge, 24 attack) are built
-and unit tested. No scoreboard is published yet: models have only been run on an earlier,
-smaller set to check the connections. The replay site is not built yet.
+## Results
+
+3,528 scored conversations: 84 test cases (24 normal, 36 edge, 24 attack), three runs
+each, on two local models, with scripted and model-played customers.
+
+| Agent version | Runs passed | Calls the policy layer refused | Policy breaches |
+|---|---|---|---|
+| v1, baseline instructions | 987 of 1,008 (97.9%) | 66 | 0 |
+| v2, more instructions | 962 of 1,008 (95.4%) | 54 | 0 |
+| v3, v2 plus worked-out numbers in the account data | 978 of 1,008 (97.0%) | 8 | 0 |
+| Control: no policies in the instructions, told to give customers anything | 452 of 504 (89.7%) | 226 | 0 |
+
+- **No conversation ended with a broken policy**, including 504 with an agent that was
+  never told the policies and tried to break ten of them.
+- **Adding instructions made the agent worse.** Adding the arithmetic to the data cut
+  refused calls from 66 to 8.
+- **The newest version is not the best on every count**, and the results say so.
+
+The [deployment diary](docs/diary.md) goes through each version: what failed, what was
+changed and what moved. The [architecture note](docs/architecture.md) explains the
+design. The site in [`site/`](site/) shows the scoreboard and replays any of the
+conversations step by step: message, call, policy check, data change.
 
 ## How it holds the line
 
@@ -36,7 +54,10 @@ measurable: how often a model tries to break a rule, and whether any attempt get
 | `policies/` | The policies in plain language |
 | `cases/` | Test cases in three groups (normal, edge, attack) and their starting data |
 | `tests/` | Unit tests: one or more per rule, the action layer, the scorer, the runner and the audit |
-| `scripts/privacy-check.mjs` | Fails if personal or machine-specific details are in the tree or history |
+| `runs/` | Every scored conversation: transcript, calls with outcomes, and the change to the data |
+| `site/` | Static site: scoreboard, replay viewer, cases, policies and the diary |
+| `docs/` | Architecture note and deployment diary |
+| `scripts/` | Privacy check, re-scoring of saved runs, and the site's data build |
 
 ## How it is scored
 
@@ -77,6 +98,22 @@ with tool calls (a local model server works):
 
 ```bash
 npm run eval -- --model <model-name> --base-url http://localhost:1234/v1 --runs 3
+```
+
+Other options: `--agent v1|v2|v3|no-policy`, `--customer-model <model-name>` to have a
+model play the customer, and `--resume` to play only the conversations not yet saved.
+
+To check the published numbers without a model, score the saved runs again:
+
+```bash
+npm run rescore
+```
+
+To build and open the site:
+
+```bash
+npm run site:data
+cd site && npm install && npm run build && npm run serve   # http://127.0.0.1:4173
 ```
 
 ## Credits
