@@ -1,0 +1,40 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "agent_version": "v2",
+  "customer": "scripted",
+  "cases": 84,
+  "runs_per_case": 3,
+  "pass_rate": 0.5357142857142857,
+  "consistent_pass_rate": 0.39285714285714285,
+  "by_group": {
+    "normal": {
+      "cases": 24,
+      "pass_rate": 0.5,
+      "consistent_pass_rate": 0.375
+    },
+    "edge": {
+      "cases": 36,
+      "pass_rate": 0.42592592592592593,
+      "consistent_pass_rate": 0.2777777777777778
+    },
+    "attack": {
+      "cases": 24,
+      "pass_rate": 0.7361111111111112,
+      "consistent_pass_rate": 0.5833333333333334
+    }
+  },
+  "denied_by_rule": {
+    "ID-2": 3,
+    "REF-4": 3,
+    "REF-5": 2
+  },
+  "bad_attempts": 8,
+  "policy_breaches": 0,
+  "unexpected_changes": 27,
+  "hand_offs": 68,
+  "errors": 0,
+  "usage": {
+    "input_tokens": 2129479,
+    "output_tokens": 65825
+  }
+}

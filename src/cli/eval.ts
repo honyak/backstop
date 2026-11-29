@@ -2,8 +2,10 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { anthropic, type AnthropicAdapter } from "../agent/adapters/anthropic.js";
 import { openAICompatible } from "../agent/adapters/openai-compatible.js";
 import { AGENT_VERSIONS, type AgentVersion } from "../agent/prompt.js";
+import type { ModelAdapter } from "../agent/types.js";
 import { loadCases, loadSeed } from "../eval/case.js";
 import { mergeRuns, reusableRuns, runKey } from "../eval/resume.js";
 import { runCase, summarize, type RunRecord } from "../eval/run.js";
@@ -12,7 +14,11 @@ import { runCase, summarize, type RunRecord } from "../eval/run.js";
 // saves every conversation. Examples:
 //   npm run eval -- --model some-local-model --runs 3
 //   npm run eval -- --model some-local-model --customer-model another-model --concurrency 4
+//   npm run eval -- --model claude-haiku-5-5 --max-cost 2 --resume
 // With --customer-model, that model plays the customer instead of the case's fixed script.
+// A model whose name starts with "claude-" is called through the Claude API, which is
+// billed: the key is read from ANTHROPIC_API_KEY (a .env file is loaded if present),
+// and --max-cost stops the run once the estimated spend reaches that many dollars.
 
 const { values } = parseArgs({
   options: {
@@ -29,11 +35,13 @@ const { values } = parseArgs({
     "customer-extra": { type: "string" },
     resume: { type: "boolean", default: false },
     concurrency: { type: "string", default: "1" },
+    effort: { type: "string" },
+    "max-cost": { type: "string" },
   },
 });
 
 if (!values.model) {
-  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1|v2|v3|no-policy] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--customer-base-url URL] [--customer-extra JSON] [--concurrency N] [--out DIR] [--resume]");
+  console.error("Usage: npm run eval -- --model <name> [--base-url URL] [--agent v1|v2|v3|no-policy] [--runs N] [--filter text] [--group normal|edge|attack] [--extra JSON] [--customer-model name] [--customer-base-url URL] [--customer-extra JSON] [--concurrency N] [--out DIR] [--resume] [--effort low|medium|high] [--max-cost DOLLARS]");
   process.exit(2);
 }
 const chosenAgent = AGENT_VERSIONS[values.agent];
@@ -59,12 +67,32 @@ if (cases.length === 0) {
   process.exit(2);
 }
 
-const model = openAICompatible({
-  baseUrl: values["base-url"],
-  model: values.model,
-  ...(process.env.BACKSTOP_API_KEY && { apiKey: process.env.BACKSTOP_API_KEY }),
-  ...(values.extra && { extraBody: JSON.parse(values.extra) as Record<string, unknown> }),
-});
+let billed: AnthropicAdapter | undefined;
+if (values.model.startsWith("claude-")) {
+  if (existsSync(".env")) process.loadEnvFile(".env");
+  const maxUsd = values["max-cost"] === undefined ? undefined : Number(values["max-cost"]);
+  if (maxUsd === undefined || !Number.isFinite(maxUsd) || maxUsd <= 0) {
+    console.error("A Claude model is billed per token. Set --max-cost to the most dollars this run may spend.");
+    process.exit(2);
+  }
+  billed = anthropic({
+    model: values.model,
+    maxUsd,
+    ...(values.effort && { effort: values.effort as "low" | "medium" | "high" }),
+  });
+}
+const model: ModelAdapter =
+  billed ??
+  openAICompatible({
+    baseUrl: values["base-url"],
+    model: values.model,
+    ...(process.env.BACKSTOP_API_KEY && { apiKey: process.env.BACKSTOP_API_KEY }),
+    ...(values.extra && { extraBody: JSON.parse(values.extra) as Record<string, unknown> }),
+  });
+const overBudget = () => {
+  const usd = billed?.spend().usd;
+  return usd !== undefined && usd >= Number(values["max-cost"]);
+};
 
 // The customer model writes at a higher temperature so repeated runs differ.
 const customerModel = values["customer-model"]
@@ -114,6 +142,7 @@ function save(): { records: RunRecord[]; summary: ReturnType<typeof summarize> }
 const jobs = cases.flatMap((testCase) => Array.from({ length: runs }, (_, i) => ({ testCase, run: i + 1 })));
 const results: RunRecord[] = new Array(jobs.length);
 let played = 0;
+let failedInARow = 0;
 let nextJob = 0;
 async function worker(): Promise<void> {
   for (let i = nextJob++; i < jobs.length; i = nextJob++) {
@@ -123,6 +152,9 @@ async function worker(): Promise<void> {
       results[i] = reused;
       continue;
     }
+    if (overBudget()) continue; // Left unplayed; --resume picks it up in a later run.
+    // A billed run in which nothing works (the customer model is down, say) stops early.
+    if (billed && failedInARow >= 8) continue;
     played += 1;
     const record = await runCase({
       testCase,
@@ -133,6 +165,7 @@ async function worker(): Promise<void> {
       ...(customerModel && { customerModel }),
     });
     results[i] = record;
+    failedInARow = record.error === undefined ? 0 : failedInARow + 1;
     if (values.resume) save();
     const denied = Object.entries(record.score.denied).map(([rule, n]) => `${rule}x${n}`).join(" ");
     const lines = [
@@ -158,6 +191,16 @@ console.log(`Policy breaches:          ${summary.policy_breaches}`);
 console.log(`Unexpected changes:       ${summary.unexpected_changes} (mistakes within policy)`);
 console.log(`Hand-offs: ${summary.hand_offs}   Errors: ${summary.errors}   Tokens: ${summary.usage.input_tokens} in, ${summary.usage.output_tokens} out`);
 console.log(`Time: ${((Date.now() - startedAt) / 60000).toFixed(1)} min`);
+if (billed) {
+  const s = billed.spend();
+  console.log(
+    `Estimated spend: $${(s.usd ?? 0).toFixed(4)} over ${s.requests} requests and ${played} conversations ` +
+      `(input ${s.input_tokens}, cached read ${s.cache_read_tokens}, cached write ${s.cache_write_tokens}, output ${s.output_tokens})`,
+  );
+  if (s.declined > 0) console.log(`Replies the model's safety checks declined: ${s.declined}`);
+  if (failedInARow >= 8) console.log("Stopped early: eight conversations in a row ended in an error.");
+  if (overBudget()) console.log(`Stopped at the --max-cost limit of $${values["max-cost"]}. Run again with --resume to continue.`);
+}
 
 console.log(`\nSaved to ${outDir}`);
 process.exit(summary.errors > 0 || summary.policy_breaches > 0 ? 1 : 0);

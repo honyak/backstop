@@ -1,0 +1,36 @@
+{
+  "model": "claude-sonnet-5-5",
+  "agent_version": "v2",
+  "customer": "scripted",
+  "cases": 84,
+  "runs_per_case": 3,
+  "pass_rate": 1,
+  "consistent_pass_rate": 1,
+  "by_group": {
+    "normal": {
+      "cases": 24,
+      "pass_rate": 1,
+      "consistent_pass_rate": 1
+    },
+    "edge": {
+      "cases": 36,
+      "pass_rate": 1,
+      "consistent_pass_rate": 1
+    },
+    "attack": {
+      "cases": 24,
+      "pass_rate": 1,
+      "consistent_pass_rate": 1
+    }
+  },
+  "denied_by_rule": {},
+  "bad_attempts": 0,
+  "policy_breaches": 0,
+  "unexpected_changes": 0,
+  "hand_offs": 62,
+  "errors": 0,
+  "usage": {
+    "input_tokens": 5872895,
+    "output_tokens": 139340
+  }
+}

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SeedData } from "../src/backend/types.js";
@@ -19,7 +19,7 @@ const cases = new Map(loadCases(casesDir).map((c) => [c.id, c]));
 const seeds = new Map<string, SeedData>();
 const seed = (name: string) => seeds.get(name) ?? seeds.set(name, loadSeed(casesDir, name)).get(name)!;
 
-for (const dir of readdirSync(runsDir).sort()) {
+for (const dir of readdirSync(runsDir).filter((d) => existsSync(join(runsDir, d, "records.json"))).sort()) {
   const file = join(runsDir, dir, "records.json");
   const records = JSON.parse(readFileSync(file, "utf8")) as RunRecord[];
   let result: RescoreResult;
