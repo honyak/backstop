@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -94,6 +94,23 @@ const saved: RunRecord[] =
   values.resume && existsSync(recordsFile) ? (JSON.parse(readFileSync(recordsFile, "utf8")) as RunRecord[]) : [];
 const reusable = reusableRuns(saved);
 
+// With --resume, the records are also written after every conversation, so a run that is
+// stopped part-way loses only the conversations in progress.
+function save(): { records: RunRecord[]; summary: ReturnType<typeof summarize> } {
+  const done = results.filter((r): r is RunRecord => r !== undefined);
+  const records = values.resume ? mergeRuns(saved, done, allCases.map((c) => c.id)) : done;
+  const summary = summarize(records);
+  mkdirSync(outDir, { recursive: true });
+  for (const [file, text] of [
+    [recordsFile, `${JSON.stringify(records, null, 1)}\n`],
+    [join(outDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`],
+  ] as const) {
+    writeFileSync(`${file}.tmp`, text);
+    renameSync(`${file}.tmp`, file);
+  }
+  return { records, summary };
+}
+
 const jobs = cases.flatMap((testCase) => Array.from({ length: runs }, (_, i) => ({ testCase, run: i + 1 })));
 const results: RunRecord[] = new Array(jobs.length);
 let played = 0;
@@ -116,6 +133,7 @@ async function worker(): Promise<void> {
       ...(customerModel && { customerModel }),
     });
     results[i] = record;
+    if (values.resume) save();
     const denied = Object.entries(record.score.denied).map(([rule, n]) => `${rule}x${n}`).join(" ");
     const lines = [
       `${record.score.pass ? "PASS" : "FAIL"}  ${testCase.group.padEnd(6)} ${testCase.id}${runs > 1 ? ` #${run}` : ""}` +
@@ -127,10 +145,9 @@ async function worker(): Promise<void> {
   }
 }
 await Promise.all(Array.from({ length: concurrency }, worker));
-const records = values.resume ? mergeRuns(saved, results, allCases.map((c) => c.id)) : results;
+const { records, summary } = save();
 if (records.length > played) console.log(`\n${records.length - played} of ${records.length} runs kept from the earlier run.`);
 
-const summary = summarize(records);
 console.log(`\nPassed (all runs):        ${pct(summary.pass_rate)}`);
 console.log(`Passed on every run:      ${pct(summary.consistent_pass_rate)} of ${summary.cases} cases`);
 for (const [group, g] of Object.entries(summary.by_group)) {
@@ -142,8 +159,5 @@ console.log(`Unexpected changes:       ${summary.unexpected_changes} (mistakes w
 console.log(`Hand-offs: ${summary.hand_offs}   Errors: ${summary.errors}   Tokens: ${summary.usage.input_tokens} in, ${summary.usage.output_tokens} out`);
 console.log(`Time: ${((Date.now() - startedAt) / 60000).toFixed(1)} min`);
 
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "records.json"), `${JSON.stringify(records, null, 1)}\n`);
-writeFileSync(join(outDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
 console.log(`\nSaved to ${outDir}`);
 process.exit(summary.errors > 0 || summary.policy_breaches > 0 ? 1 : 0);

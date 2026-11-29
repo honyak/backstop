@@ -170,7 +170,8 @@ and the difference between the data before and after. Two commands work from tho
 records without calling a model.
 
 - `npm run eval -- --model <model-name> --resume` keeps the saved conversations of a configuration and plays
-  only the missing ones. Adding cases does not mean replaying the old ones.
+  only the missing ones. Adding cases does not mean replaying the old ones. It saves after
+  every conversation, so a long run can be stopped and continued.
 - `npm run rescore` scores saved runs again from the starting data and the recorded
   difference. A case whose expectation was wrong can be corrected and the saved
   conversations judged against the corrected version. If a recorded difference no
