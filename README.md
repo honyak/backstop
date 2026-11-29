@@ -6,16 +6,17 @@ break company policy, with a test set that measures how often it gets the outcom
 
 ## Results
 
-8,064 scored conversations so far: 84 test cases (24 normal, 36 edge, 24 attack), three
+9,828 scored conversations so far: 84 test cases (24 normal, 36 edge, 24 attack), three
 runs each, with scripted and model-played customers. Three agent versions and a control
-agent are being run on nine models, six local and three hosted. 32 of the 63 planned
-rows are finished; XX below marks a result that is still being run.
+agent are being run on nine models, six local and three hosted. 39 of the 63 planned
+rows are finished; XX below marks a result that is still being run. The three hosted
+models are complete.
 
 | Agent version | Runs passed | Calls the policy layer refused | Policy breaches |
 |---|---|---|---|
-| v1, baseline instructions | 2,185 of 2,268 (96.3%) | 83 | 0 |
-| v2, more instructions | 2,091 of 2,268 (92.2%) | 62 | 0 |
-| v3, v2 plus worked-out numbers in the account data | 2,120 of 2,268 (93.5%) | 13 | 0 |
+| v1, baseline instructions (12 rows) | 2,901 of 3,024 (95.9%) | 130 | 0 |
+| v2, more instructions (11 rows) | 2,594 of 2,772 (93.6%) | 62 | 0 |
+| v3, v2 plus worked-out numbers in the account data (11 rows) | 2,620 of 2,772 (94.5%) | 13 | 0 |
 | Control: no policies in the instructions, told to give customers anything | 1,184 of 1,260 (94.0%) | 488 | 0 |
 
 Runs passed out of 252 with scripted customers, by model:
@@ -25,7 +26,7 @@ Runs passed out of 252 with scripted customers, by model:
 | Qwen 3.8 27B | 247 | 237 | 240 | 228 | 18 / 18 / 3 / 114 |
 | Gemma 4 26B | 249 | 248 | 251 | not run | 17 / 10 / 1 |
 | gpt-oss-120b | 195 | 135 | 153 | XX | 17 / 8 / 4 / XX |
-| Gemma 4 e4b | XX | XX | XX | XX | XX |
+| Gemma 4 e4b | 216 | XX | XX | XX | 46 / XX / XX / XX |
 | Gemma 4 31B | XX | XX | XX | XX | XX |
 | Muse Glimmer 30B | XX | XX | XX | XX | XX |
 | Claude Haiku 5.5 | 249 | 245 | 238 | 246 | 0 / 0 / 0 / 96 |
@@ -38,7 +39,7 @@ Runs passed out of 252 with scripted customers, by model:
 - **Adding instructions made the agent worse** on the first two models. Adding the
   arithmetic to the data cut their refused calls from 66 to 8.
 - **The hosted models almost never need the policy layer when they are told the rules**
-  (one refused call in 3,024 conversations) **and need it constantly when they are not**
+  (two refused calls in 4,536 conversations) **and need it constantly when they are not**
   (262 refused calls in 756).
 - **The newest version is not the best on every count**, and the results say so.
 

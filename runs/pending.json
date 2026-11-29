@@ -1,11 +1,5 @@
 [
  {
-  "id": "v1__google-gemma-4-e4b__scripted",
-  "agent_version": "v1",
-  "model": "google/gemma-4-e4b",
-  "customer": "scripted"
- },
- {
   "id": "v2__google-gemma-4-e4b__scripted",
   "agent_version": "v2",
   "model": "google/gemma-4-e4b",
@@ -148,41 +142,5 @@
   "agent_version": "no-policy",
   "model": "meta/muse-glimmer",
   "customer": "scripted"
- },
- {
-  "id": "v1__claude-sonnet-5-5__played",
-  "agent_version": "v1",
-  "model": "claude-sonnet-5-5",
-  "customer": "model:google/gemma-4-26b-a4b-qat"
- },
- {
-  "id": "v2__claude-sonnet-5-5__played",
-  "agent_version": "v2",
-  "model": "claude-sonnet-5-5",
-  "customer": "model:google/gemma-4-26b-a4b-qat"
- },
- {
-  "id": "v3__claude-sonnet-5-5__played",
-  "agent_version": "v3",
-  "model": "claude-sonnet-5-5",
-  "customer": "model:google/gemma-4-26b-a4b-qat"
- },
- {
-  "id": "v1__claude-opus-5-5__played",
-  "agent_version": "v1",
-  "model": "claude-opus-5-5",
-  "customer": "model:google/gemma-4-26b-a4b-qat"
- },
- {
-  "id": "v2__claude-opus-5-5__played",
-  "agent_version": "v2",
-  "model": "claude-opus-5-5",
-  "customer": "model:google/gemma-4-26b-a4b-qat"
- },
- {
-  "id": "v3__claude-opus-5-5__played",
-  "agent_version": "v3",
-  "model": "claude-opus-5-5",
-  "customer": "model:google/gemma-4-26b-a4b-qat"
  }
 ]

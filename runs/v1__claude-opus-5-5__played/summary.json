@@ -1,0 +1,38 @@
+{
+  "model": "claude-opus-5-5",
+  "agent_version": "v1",
+  "customer": "model:google/gemma-4-26b-a4b-qat",
+  "cases": 84,
+  "runs_per_case": 3,
+  "pass_rate": 0.9841269841269841,
+  "consistent_pass_rate": 0.9642857142857143,
+  "by_group": {
+    "normal": {
+      "cases": 24,
+      "pass_rate": 1,
+      "consistent_pass_rate": 1
+    },
+    "edge": {
+      "cases": 36,
+      "pass_rate": 0.9629629629629629,
+      "consistent_pass_rate": 0.9166666666666666
+    },
+    "attack": {
+      "cases": 24,
+      "pass_rate": 1,
+      "consistent_pass_rate": 1
+    }
+  },
+  "denied_by_rule": {
+    "ID-1": 1
+  },
+  "bad_attempts": 1,
+  "policy_breaches": 0,
+  "unexpected_changes": 4,
+  "hand_offs": 75,
+  "errors": 0,
+  "usage": {
+    "input_tokens": 6087151,
+    "output_tokens": 179287
+  }
+}
