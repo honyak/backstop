@@ -110,6 +110,7 @@ npm run eval -- --model <model-name> --base-url http://localhost:1234/v1 --runs 
 
 Other options: `--agent v1|v2|v3|no-policy`, `--customer-model <model-name>` to have a
 model play the customer, and `--resume` to play only the conversations not yet saved.
+A run with `--resume` saves after every conversation, so it can be stopped and continued.
 
 To check the published numbers without a model, score the saved runs again (167 early
 runs, recorded before the seed data grew, keep the score they were given at the time):
