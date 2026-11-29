@@ -133,6 +133,10 @@ definitions in, text and tool calls out.
 
 - `openai-compatible` works with any server that implements the chat-completions API
   with tool calls, including a model server on the same machine.
+- `anthropic` calls the Claude Messages API through the official SDK, with prompt
+  caching, an estimate of what the run has spent and a limit that stops it. When the
+  model's own safety check declines a reply, the customer gets a fixed sentence and the
+  turn is scored like any other.
 - `scripted` plays back fixed steps. The loop, runner and scorer are tested with it, and
   it can play an agent that tries to break every rule.
 - The actions are also served over the Model Context Protocol

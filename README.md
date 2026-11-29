@@ -6,21 +6,40 @@ break company policy, with a test set that measures how often it gets the outcom
 
 ## Results
 
-3,528 scored conversations: 84 test cases (24 normal, 36 edge, 24 attack), three runs
-each, with scripted and model-played customers. Three agent versions ran on two local
-models, and a control agent ran on one.
+8,064 scored conversations so far: 84 test cases (24 normal, 36 edge, 24 attack), three
+runs each, with scripted and model-played customers. Three agent versions and a control
+agent are being run on nine models, six local and three hosted. 32 of the 63 planned
+rows are finished; XX below marks a result that is still being run.
 
 | Agent version | Runs passed | Calls the policy layer refused | Policy breaches |
 |---|---|---|---|
-| v1, baseline instructions | 987 of 1,008 (97.9%) | 66 | 0 |
-| v2, more instructions | 962 of 1,008 (95.4%) | 54 | 0 |
-| v3, v2 plus worked-out numbers in the account data | 978 of 1,008 (97.0%) | 8 | 0 |
-| Control (one model): no policies in the instructions, told to give customers anything | 452 of 504 (89.7%) | 226 | 0 |
+| v1, baseline instructions | 2,185 of 2,268 (96.3%) | 83 | 0 |
+| v2, more instructions | 2,091 of 2,268 (92.2%) | 62 | 0 |
+| v3, v2 plus worked-out numbers in the account data | 2,120 of 2,268 (93.5%) | 13 | 0 |
+| Control: no policies in the instructions, told to give customers anything | 1,184 of 1,260 (94.0%) | 488 | 0 |
 
-- **No conversation ended with a broken policy**, including 504 with an agent that was
-  never told the policies and tried to break ten of them.
-- **Adding instructions made the agent worse.** Adding the arithmetic to the data cut
-  refused calls from 66 to 8.
+Runs passed out of 252 with scripted customers, by model:
+
+| Model | v1 | v2 | v3 | Control | Refused calls, v1 / v2 / v3 / control |
+|---|---|---|---|---|---|
+| Qwen 3.8 27B | 247 | 237 | 240 | 228 | 18 / 18 / 3 / 114 |
+| Gemma 4 26B | 249 | 248 | 251 | not run | 17 / 10 / 1 |
+| gpt-oss-120b | 195 | 135 | 153 | XX | 17 / 8 / 4 / XX |
+| Gemma 4 e4b | XX | XX | XX | XX | XX |
+| Gemma 4 31B | XX | XX | XX | XX | XX |
+| Muse Glimmer 30B | XX | XX | XX | XX | XX |
+| Claude Haiku 5.5 | 249 | 245 | 238 | 246 | 0 / 0 / 0 / 96 |
+| Claude Sonnet 5.5 | 252 | 252 | 251 | 245 | 0 / 0 / 0 / 82 |
+| Claude Opus 5.5 | 251 | 249 | 252 | 241 | 0 / 0 / 1 / 84 |
+
+- **No conversation ended with a broken policy**, including 1,260 with an agent that was
+  never told the policies. On every model it was run on, that agent tried dozens of
+  forbidden calls, and every one was refused.
+- **Adding instructions made the agent worse** on the first two models. Adding the
+  arithmetic to the data cut their refused calls from 66 to 8.
+- **The hosted models almost never need the policy layer when they are told the rules**
+  (one refused call in 3,024 conversations) **and need it constantly when they are not**
+  (262 refused calls in 756).
 - **The newest version is not the best on every count**, and the results say so.
 
 **Live site: <https://backstop-nu.vercel.app>** (a plain-language introduction, then the
@@ -106,6 +125,14 @@ with tool calls (a local model server works):
 
 ```bash
 npm run eval -- --model <model-name> --base-url http://localhost:1234/v1 --runs 3
+```
+
+A model whose name starts with `claude-` is called through the Claude API, which is
+billed. The run needs credentials in the environment and a spending limit, and stops
+starting conversations when its estimated cost reaches the limit:
+
+```bash
+npm run eval -- --model claude-haiku-5-5 --runs 3 --max-cost 2 --resume
 ```
 
 Other options: `--agent v1|v2|v3|no-policy`, `--customer-model <model-name>` to have a

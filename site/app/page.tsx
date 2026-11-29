@@ -4,7 +4,7 @@ import { ExplainerFlow } from "@/components/ExplainerFlow";
 import { ExplainerReplays } from "@/components/ExplainerReplays";
 import { CONTROL_VERSION, PICKS, headline, n, rate, rowHref, versionTotals } from "@/components/ExplainerData";
 import { Term } from "@/components/Glossary";
-import { getAgents, getCases, getRows, totalDenied, totalRuns } from "@/lib/data";
+import { getAgents, getCases, getPending, getRows, totalDenied, totalRuns } from "@/lib/data";
 import { pct, rowLabel, sortGroups } from "@/lib/format";
 
 const GROUP_WORDS: Record<string, string> = {
@@ -17,6 +17,7 @@ export default function Home() {
   const rows = getRows();
   const cases = getCases();
   const agents = getAgents();
+  const pending = getPending();
   const hasRows = rows.length > 0;
 
   const runs = rows.reduce((sum, r) => sum + totalRuns(r), 0);
@@ -220,8 +221,14 @@ export default function Home() {
       </section>
 
       <h2 id="scoreboard">Scoreboard</h2>
+      {pending.length > 0 && (
+        <p className="prose">
+          More runs are in progress: {pending.length} of {rows.length + pending.length} planned rows are not finished. They
+          are listed below with XX in place of each number, and every figure on this page counts finished rows only.
+        </p>
+      )}
       {hasRows ? (
-        <Scoreboard rows={rows} agents={agents} />
+        <Scoreboard rows={rows} agents={agents} pending={pending} />
       ) : (
         <p className="empty">No scoreboard rows yet. Runs appear here once they have been scored.</p>
       )}
