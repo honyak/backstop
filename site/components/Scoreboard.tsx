@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { rowSlug, totalDenied, totalRuns } from "@/lib/data";
 import { customerLabel, GROUP_SHORT, groupLabel, pct, rowLabel, sortGroups, titleCase } from "@/lib/format";
-import type { AgentVersion, PendingRow, ScoreboardRow } from "@/lib/types";
+import type { AgentVersion, ScoreboardRow } from "@/lib/types";
 import "@/app/explain.css";
 
 function PassCell({ value }: { value: number | undefined }) {
@@ -17,16 +17,9 @@ function PassCell({ value }: { value: number | undefined }) {
   );
 }
 
-/** Stands in for a number that does not exist yet. */
-const Waiting = () => (
-  <span className="muted" title="Waiting for this run to finish">
-    XX
-  </span>
-);
-
-export function Scoreboard({ rows, agents, pending = [] }: { rows: ScoreboardRow[]; agents: AgentVersion[]; pending?: PendingRow[] }) {
+export function Scoreboard({ rows, agents }: { rows: ScoreboardRow[]; agents: AgentVersion[] }) {
   const groups = sortGroups(rows.flatMap((r) => Object.keys(r.by_group)));
-  const versions = [...new Set([...rows, ...pending].map((r) => r.agent_version))];
+  const versions = [...new Set(rows.map((r) => r.agent_version))];
   const colCount = 7 + groups.length;
   const legendId = "scoreboard-columns";
   return (
@@ -34,8 +27,7 @@ export function Scoreboard({ rows, agents, pending = [] }: { rows: ScoreboardRow
     <div className="table-wrap" role="region" aria-label="Scoreboard, scrolls sideways on narrow screens" tabIndex={0}>
       <table className="score">
         <caption>
-          Each row is one agent version on one model, with one kind of customer. Pass rates are shares of all runs.
-          {pending.length > 0 && " XX marks a result that is still being run."}{" "}
+          Each row is one agent version on one model, with one kind of customer. Pass rates are shares of all runs.{" "}
           <a href={`#${legendId}`}>What each column means</a>
         </caption>
         <thead>
@@ -92,28 +84,6 @@ export function Scoreboard({ rows, agents, pending = [] }: { rows: ScoreboardRow
                   </tr>
                 );
               })}
-              {pending
-                .filter((p) => p.agent_version === v)
-                .map((p) => {
-                  const c = customerLabel(p.customer);
-                  return (
-                    <tr key={p.id}>
-                      <th scope="row" className="stick">
-                        {p.model}
-                        <span className="sub">
-                          {c.kind}
-                          {c.detail ? `: ${c.detail}` : ""} · in progress
-                        </span>
-                      </th>
-                      {Array.from({ length: colCount - 2 }, (_, i) => (
-                        <td className="r num" key={i}>
-                          <Waiting />
-                        </td>
-                      ))}
-                      <td />
-                    </tr>
-                  );
-                })}
             </tbody>
           );
         })}

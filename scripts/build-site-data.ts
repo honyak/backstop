@@ -67,14 +67,6 @@ for (const slug of slugs) {
 }
 write("scoreboard.json", scoreboard);
 
-// Configurations that are planned or part-way through have no numbers yet. They are
-// listed in runs/pending.json and shown on the scoreboard as rows without results.
-const pendingFile = join(runsDir, "pending.json");
-const pending = existsSync(pendingFile)
-  ? (JSON.parse(readFileSync(pendingFile, "utf8")) as { id: string; agent_version: string; model: string; customer: string }[]).filter((p) => !slugs.includes(p.id))
-  : [];
-write("pending.json", pending);
-
 write(
   "cases.json",
   cases.map((c) => ({
@@ -139,4 +131,4 @@ write(
   }),
 );
 
-console.log(`site data: ${scoreboard.length} scoreboard rows, ${pending.length} pending, ${cases.length} cases, ${rules.length} rules -> site/data`);
+console.log(`site data: ${scoreboard.length} scoreboard rows, ${cases.length} cases, ${rules.length} rules -> site/data`);

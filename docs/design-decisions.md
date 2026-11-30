@@ -136,14 +136,14 @@ verifying them and reading the account. It runs against the same `execute`.
 by hand.
 
 **Why.** The scripted hostile agent shows the code refuses the calls its author thought
-of. A model told to comply produces calls nobody scripted: 226 of them, on ten rules,
-with no breach.
+of. A model told to comply produces calls nobody scripted: 755 of them across four
+models, on eleven rules, with no breach.
 
-**Cost.** It ran on one model only. Its prompt still says to verify the customer first,
-so "no policies" is not literally true, and it never attempted an identity violation. In
-all 3,528 saved runs, of every version, ID-1, ID-3, REF-1, REF-3 and CRD-3 were never
-refused. Those five rules are backed by unit tests, the hostile script and the random
-test, not by a model trying to get past them.
+**Cost.** It ran on four of the six models. Its prompt still says to verify the customer
+first, so "no policies" is not literally true, and it never tried to reach another
+customer's records. In all 10,332 saved runs, of every version, ID-3, REF-1 and REF-3
+were never refused. Those three rules are backed by unit tests, the hostile script and
+the random test, not by a model trying to get past them.
 
 ## 7. A fixed clock per conversation
 

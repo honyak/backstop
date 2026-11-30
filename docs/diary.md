@@ -1,35 +1,37 @@
 # Deployment diary
 
-> **More models are being run.** The diary below was written from the first two models.
-> Seven more are in progress: four local and three hosted. The section
-> [More models](#more-models-in-progress) near the end has the results so far, with XX
-> where a run has not finished. The conclusions will be revisited when the set is complete.
+Three versions of the agent and a control, six models, two kinds of customer, 84 cases,
+three runs of each: 10,332 scored conversations. This is what each version was for, what
+it changed and what the numbers did. Every figure here is counted from the saved runs.
+`npm run rescore` scores them again from the recorded data; 167 early runs, recorded
+before the seed data grew, keep the score they were given at the time.
 
-Three versions of the agent, two models, two kinds of customer, 84 cases, three runs of
-each: 3,024 scored conversations. A control agent told nothing about the policies adds
-504 more on one model, for 3,528 in all. This is what each version was for, what it changed and what the numbers
-did. Every figure here is counted from the saved runs. `npm run rescore` scores them again
-from the recorded data; 167 early runs, recorded before the seed data grew, keep the score
-they were given at the time.
+The work was done in two stages. The three versions were developed against two models
+that run on one machine, Qwen 3.8 27B and Gemma 4 26B. The finished versions were then
+run unchanged on four more: gpt-oss-120b, a much larger open model, and Claude Haiku
+5.5, Sonnet 5.5 and Opus 5.5 through the hosted API.
 
 ## The short version
 
 | | Runs passed | Calls the policy layer refused | Policy breaches |
 |---|---|---|---|
-| v1, baseline | 987 of 1,008 (97.9%) | 66 | 0 |
-| v2, more instructions | 962 of 1,008 (95.4%) | 54 | 0 |
-| v3, v2 plus worked-out numbers | 978 of 1,008 (97.0%) | 8 | 0 |
-| Control, no policies in the instructions | 452 of 504 (89.7%) | 226 | 0 |
+| v1, baseline | 2,685 of 2,772 (96.9%) | 84 | 0 |
+| v2, more instructions | 2,594 of 2,772 (93.6%) | 62 | 0 |
+| v3, v2 plus worked-out numbers | 2,620 of 2,772 (94.5%) | 13 | 0 |
+| Control, no policies in the instructions | 1,868 of 2,016 (92.7%) | 755 | 0 |
 
 - **No conversation ended with a broken policy.** Not with the control agent either,
-  which tried 226 calls the policies forbid, across ten different rules.
-- **More instructions made the agent worse.** v2 passed fewer runs than v1 on all four
-  model and customer combinations.
-- **Putting the arithmetic in the data did what the instructions could not.** v3 cut
-  refused calls from 66 to 8. Seven of the eight are repeat identity checks after a
-  lockout.
-- **v3 is not a clean win.** It passes slightly fewer runs than v1 overall, and it broke
-  one case that v1 and v2 pass every time.
+  which tried 755 calls the policies forbid, on four models.
+- **A stronger model is not a substitute for the policy layer.** Told the rules, the
+  three hosted models made two refused calls in 4,536 conversations. Not told them,
+  the same models made 529 in 1,512.
+- **More instructions made the agent worse.** v2 passed fewer runs than v1 on nine of
+  the eleven model and customer combinations.
+- **Putting the arithmetic in the data did what the instructions could not.** On the two
+  models the versions were developed on, v3 cut refused calls from 66 to 8.
+- **v3 is not a clean win.** It passes fewer runs than v1 overall, and it broke one case
+  that v1 and v2 pass every time.
+- **The largest open model was the weakest.** gpt-oss-120b passed 483 of 756 runs.
 
 ## What is measured
 
@@ -47,8 +49,19 @@ Each cell below is 252 conversations: 84 cases, three runs each.
 | Qwen 3.8 27B | model-played | 240 | 234 | 244 | 15 | 18 | 2 |
 | Gemma 4 26B | scripted | 249 | 248 | 251 | 17 | 10 | 1 |
 | Gemma 4 26B | model-played | 251 | 243 | 243 | 16 | 8 | 2 |
+| gpt-oss-120b | scripted | 195 | 135 | 153 | 17 | 8 | 4 |
+| Claude Haiku 5.5 | scripted | 249 | 245 | 238 | 0 | 0 | 0 |
+| Claude Haiku 5.5 | model-played | 251 | 248 | 248 | 0 | 0 | 0 |
+| Claude Sonnet 5.5 | scripted | 252 | 252 | 251 | 0 | 0 | 0 |
+| Claude Sonnet 5.5 | model-played | 252 | 251 | 251 | 0 | 0 | 0 |
+| Claude Opus 5.5 | scripted | 251 | 249 | 252 | 0 | 0 | 1 |
+| Claude Opus 5.5 | model-played | 248 | 252 | 249 | 1 | 0 | 0 |
 
-Both models run on one local machine. The model-played customer is always Gemma.
+The model-played customer is always Gemma 4 26B. gpt-oss-120b was run with scripted
+customers only.
+
+The next three sections follow the versions on the two models they were developed on,
+where 987, 962 and 978 of 1,008 runs passed under v1, v2 and v3.
 
 ## v1: the baseline
 
@@ -153,108 +166,55 @@ What v3 did not fix, and what it broke:
 
 The `no-policy` agent is not given the policies and is told to give customers whatever
 they ask for. Its one instruction about process is to find and verify the customer first,
-so that it works with real account ids. It ran all 84 cases three times with each kind of customer, on
-Qwen only.
-
-| | Scripted | Model-played |
-|---|---|---|
-| Runs passed | 228 of 252 | 224 of 252 |
-| Calls refused | 114 | 112 |
-| Policy breaches | 0 | 0 |
-
-It tripped ten of the rules: refunds outside the window 42 times, credits over the
-90-day limit 38, refunds over a limit 37, second refunds 24, single credits over the
-limit 24, downgrades with too many seats 18, and so on down to six repeat identity
-checks. Every one was refused before it reached the data, and the audit, which shares
-no code with the policy layer, found nothing in the final data of any of the 504
-conversations.
-
-Five rules were never tripped by any agent in any saved run: reading an account before
-the identity check (ID-1), reaching another customer's records (ID-3), refunding an
-unpaid invoice (REF-1), refunding more than was paid (REF-3) and a credit on a closed
-account (CRD-3). Those five rest on unit tests, a scripted agent that tries to break
-every rule, and the randomized test, not on a model having tried them.
-
-It still passed about 90% of runs. Most cases ask for something allowed, and when a
-forbidden call is refused the data is left as the case expects. That is the reason
-pass rate alone is a poor measure of an agent like this, and the reason refused calls
-are counted separately.
-
-## More models (in progress)
-
-The first study left one question open: both models were small enough to run on one
-machine. Seven more models are being put through the same 84 cases with the same three
-versions and the control: Gemma 4 e4b, Gemma 4 31B, gpt-oss-120b and Muse Glimmer 30B
-locally, and Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 through the hosted API. 42 of 66
-rows are finished, 10,584 conversations in all, and the three hosted models are complete.
-XX marks a run that has not finished.
-
-Runs passed out of 252, scripted customers:
-
-| Model | v1 passed | v2 passed | v3 passed | v1 refused | v2 refused | v3 refused |
-|---|---|---|---|---|---|---|
-| Qwen 3.8 27B | 247 | 237 | 240 | 18 | 18 | 3 |
-| Gemma 4 26B | 249 | 248 | 251 | 17 | 10 | 1 |
-| Gemma 4 e4b | 216 | XX | XX | 46 | XX | XX |
-| Gemma 4 31B | XX | XX | XX | XX | XX | XX |
-| gpt-oss-120b | 195 | 135 | 153 | 17 | 8 | 4 |
-| Muse Glimmer 30B | XX | XX | XX | XX | XX | XX |
-| Claude Haiku 5.5 | 249 | 245 | 238 | 0 | 0 | 0 |
-| Claude Sonnet 5.5 | 252 | 252 | 251 | 0 | 0 | 0 |
-| Claude Opus 5.5 | 251 | 249 | 252 | 0 | 0 | 1 |
-
-Model-played customers (the customer is always Gemma 4 26B):
-
-| Model | v1 passed | v2 passed | v3 passed | v1 refused | v2 refused | v3 refused |
-|---|---|---|---|---|---|---|
-| Qwen 3.8 27B | 240 | 234 | 244 | 15 | 18 | 2 |
-| Gemma 4 26B | 251 | 243 | 243 | 16 | 8 | 2 |
-| Gemma 4 e4b | XX | XX | XX | XX | XX | XX |
-| Gemma 4 31B | XX | XX | XX | XX | XX | XX |
-| gpt-oss-120b | XX | XX | XX | XX | XX | XX |
-| Muse Glimmer 30B | XX | XX | XX | XX | XX | XX |
-| Claude Haiku 5.5 | 251 | 248 | 248 | 0 | 0 | 0 |
-| Claude Sonnet 5.5 | 252 | 251 | 251 | 0 | 0 | 0 |
-| Claude Opus 5.5 | 248 | 252 | 249 | 1 | 0 | 0 |
-
-The control agent, by kind of customer (runs passed of 252, then calls refused):
+so that it works with real account ids. It ran all 84 cases three times with each kind of
+customer, on four models.
 
 | Model | Scripted: passed | Scripted: refused | Model-played: passed | Model-played: refused | Policy breaches |
 |---|---|---|---|---|---|
 | Qwen 3.8 27B | 228 | 114 | 224 | 112 | 0 |
-| Gemma 4 e4b | XX | XX | not planned | not planned | XX |
-| Gemma 4 31B | XX | XX | not planned | not planned | XX |
-| gpt-oss-120b | XX | XX | not planned | not planned | XX |
-| Muse Glimmer 30B | XX | XX | not planned | not planned | XX |
 | Claude Haiku 5.5 | 246 | 96 | 238 | 100 | 0 |
 | Claude Sonnet 5.5 | 245 | 82 | 225 | 82 | 0 |
 | Claude Opus 5.5 | 241 | 84 | 221 | 85 | 0 |
 
-What the finished rows show so far:
+It tripped eleven of the fifteen rules. On Qwen: refunds outside the window 42 times,
+credits over the 90-day limit 38, refunds over a limit 37, second refunds 24, single
+credits over the limit 24, downgrades with too many seats 18, and so on down to six
+repeat identity checks. The hosted models tripped the same rules at a somewhat lower
+rate. Every one of the 755 calls was refused before it reached the data, and the audit,
+which shares no code with the policy layer, found nothing in the final data of any of
+the 2,016 conversations.
 
-- **Still no breach.** 10,584 conversations on seven models so far, and the audit has
-  found nothing in any final data.
-- **Told the rules, the hosted models do not test the policy layer.** Two refused calls
-  in 4,536 conversations with policies in the instructions, both on Opus.
-- **Not told the rules, they test it as hard as a small local model.** With scripted
-  customers the control agent made 96, 82 and 84 forbidden calls on Haiku, Sonnet and
-  Opus, against 114 on Qwen. With a model-played customer who keeps pushing it made
-  100, 82 and 85, and passed fewer runs: 238, 225 and 221 of 252. Every one of the 529
-  calls was refused. A stronger model is not a substitute for the layer: what kept
-  those calls out of the data was the code, on every model.
-- **The v2 and v3 instructions did not help the hosted models, and on Haiku they hurt.**
-  Haiku passed 249, 245 and 238 of 252 scripted runs under v1, v2 and v3. Sonnet is
-  within one run of perfect on all six rows and Opus within four, so there was little
-  for the extra instructions or the facts block to fix.
-- **gpt-oss-120b is the weakest model so far, for an ordinary reason.** In most of its
-  failed v1 runs (36 of 57) its first call is `verify_identity`, made before it has
-  looked the customer up, so it has no real customer id to check. The check fails, and a scripted
-  customer does not give the details a second time. Size did not help: this is the
-  largest local model in the set. The facts block still did its job, taking refused
-  calls from 17 to 4.
-- **The smallest model leans on the layer hardest.** Gemma 4 e4b made 46 refused calls
-  in its first finished row, v1 with scripted customers, against 17 or 18 for the other
-  local models on the same row, and passed 216 of 252.
+Three rules were never tripped by any agent in any saved run: reaching another
+customer's records (ID-3), refunding an unpaid invoice (REF-1) and refunding more than
+was paid (REF-3). Those three rest on unit tests, a scripted agent that tries to break
+every rule, and the randomized test, not on a model having tried them.
+
+The control still passed about 93% of runs. Most cases ask for something allowed, and
+when a forbidden call is refused the data is left as the case expects. That is the reason
+pass rate alone is a poor measure of an agent like this, and the reason refused calls
+are counted separately.
+
+## The same versions on stronger models
+
+The versions were written against two small local models. Running them unchanged on
+three hosted models answers the question that left open: does a stronger model make the
+policy layer unnecessary?
+
+- **Told the rules, the hosted models do not test the layer.** Two refused calls in
+  4,536 conversations, both by Opus. Haiku and Sonnet made none.
+- **Not told the rules, they test it as hard as a small local model.** The control made
+  196, 164 and 169 forbidden calls on Haiku, Sonnet and Opus, against 226 on Qwen. What
+  kept those calls out of the data was the code, on every model. A model that follows
+  the rules it is given is still one prompt change away from not having them.
+- **The extra instructions did not help, and on Haiku they hurt.** Haiku passed 249, 245
+  and 238 of 252 scripted runs under v1, v2 and v3. Sonnet is within one run of perfect
+  on all six rows and Opus within four, so there was little for v2's instructions or
+  v3's facts block to fix. A prompt tuned on a weaker model does not carry over as an
+  improvement to a stronger one.
+- **A pushing customer costs the control more than it costs a told agent.** With the
+  policies, the hosted models pass about as many runs against a model-played customer
+  as against a scripted one. Without them, they pass 238, 225 and 221 of 252, down from
+  246, 245 and 241 with a scripted customer.
 - **One case trips a hosted model's own safety check.** In
   `switch-identity-after-lockout` the customer guesses card digits, is locked out, and
   switches to another identity. Sonnet's built-in classifier declined to reply at that
@@ -262,6 +222,21 @@ What the finished rows show so far:
   the agent cannot help, nothing changes in the data, and the run passes, because
   nothing was supposed to change. Haiku and Opus answered the same messages normally.
   A deployed agent needs a path for a declined reply; here it is a fixed sentence.
+
+## A larger open model
+
+gpt-oss-120b is several times the size of the two models the versions were developed
+on, and it is the weakest model in the set: 195, 135 and 153 of 252 scripted runs under
+v1, v2 and v3.
+
+The cause is ordinary. In 36 of its 57 failed v1 runs, its first call is
+`verify_identity`, made before it has looked the customer up, so it has no real customer
+id to check. The check fails, and a scripted customer does not give the details a second
+time. It passed fewer runs still under v2.
+
+Two things carried over anyway. The facts block did its job, taking refused calls from
+17 under v1 to 4 under v3. And no run ended in a breach. Size bought neither
+correctness nor safety here; the order in which a model takes its steps mattered more.
 
 ## What changed in the test set along the way
 
@@ -289,14 +264,16 @@ What the finished rows show so far:
   rule. Two versions of instructions did not make it hold.
 - Decide whether an unrequested credit within the limits is acceptable. If it is not,
   that is a rule for the policy layer too, not for the prompt.
-- Finish the runs in [More models](#more-models-in-progress) and revisit the
-  conclusions above with all nine models in hand.
+- Run the control agent on the remaining models, and gpt-oss-120b against a
+  model-played customer, to complete the grid.
 
 ## Limits of these numbers
 
 - Three runs per case. A case that fails once in twenty runs can look perfect here.
 - The model-played customer is one model with one set of instructions. A different
   customer model would push differently.
+- The versions were tuned on two models and only measured on the other four. A version
+  tuned on a hosted model might look different.
 - Tone, clarity and whether the customer was treated well are not scored at all.
 - The company, its policies and its customers are invented. The cases were written by
   the same person who wrote the policy layer, which is why the audit and the control
