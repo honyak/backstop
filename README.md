@@ -6,41 +6,37 @@ break company policy, with a test set that measures how often it gets the outcom
 
 ## Results
 
-10,584 scored conversations so far: 84 test cases (24 normal, 36 edge, 24 attack), three
-runs each, with scripted and model-played customers. Three agent versions and a control
-agent are being run on nine models, six local and three hosted. 42 of the 66 planned
-rows are finished; XX below marks a result that is still being run. The three hosted
-models are complete.
+10,332 scored conversations: 84 test cases (24 normal, 36 edge, 24 attack), three runs
+each, with scripted and model-played customers. Three agent versions and a control agent
+were run on six models: three that run locally (Qwen 3.8 27B, Gemma 4 26B, gpt-oss-120b)
+and three hosted (Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5).
 
 | Agent version | Runs passed | Calls the policy layer refused | Policy breaches |
 |---|---|---|---|
-| v1, baseline instructions (12 rows) | 2,901 of 3,024 (95.9%) | 130 | 0 |
-| v2, more instructions (11 rows) | 2,594 of 2,772 (93.6%) | 62 | 0 |
-| v3, v2 plus worked-out numbers in the account data (11 rows) | 2,620 of 2,772 (94.5%) | 13 | 0 |
-| Control: no policies in the instructions, told to give customers anything (8 rows) | 1,868 of 2,016 (92.7%) | 755 | 0 |
+| v1, baseline instructions | 2,685 of 2,772 (96.9%) | 84 | 0 |
+| v2, more instructions | 2,594 of 2,772 (93.6%) | 62 | 0 |
+| v3, v2 plus worked-out numbers in the account data | 2,620 of 2,772 (94.5%) | 13 | 0 |
+| Control: no policies in the instructions, told to give customers anything | 1,868 of 2,016 (92.7%) | 755 | 0 |
 
-Runs passed out of 252 with scripted customers, by model:
+By model, over every row it was run on:
 
-| Model | v1 | v2 | v3 | Control | Refused calls, v1 / v2 / v3 / control |
-|---|---|---|---|---|---|
-| Qwen 3.8 27B | 247 | 237 | 240 | 228 | 18 / 18 / 3 / 114 |
-| Gemma 4 26B | 249 | 248 | 251 | not run | 17 / 10 / 1 |
-| gpt-oss-120b | 195 | 135 | 153 | XX | 17 / 8 / 4 / XX |
-| Gemma 4 e4b | 216 | XX | XX | XX | 46 / XX / XX / XX |
-| Gemma 4 31B | XX | XX | XX | XX | XX |
-| Muse Glimmer 30B | XX | XX | XX | XX | XX |
-| Claude Haiku 5.5 | 249 | 245 | 238 | 246 | 0 / 0 / 0 / 96 |
-| Claude Sonnet 5.5 | 252 | 252 | 251 | 245 | 0 / 0 / 0 / 82 |
-| Claude Opus 5.5 | 251 | 249 | 252 | 241 | 0 / 0 / 1 / 84 |
+| Model | With the policies: runs passed | With the policies: refused calls | Control: refused calls | Policy breaches |
+|---|---|---|---|---|
+| Qwen 3.8 27B | 1,442 of 1,512 (95.4%) | 74 | 226 | 0 |
+| Gemma 4 26B | 1,485 of 1,512 (98.2%) | 54 | not run | 0 |
+| gpt-oss-120b | 483 of 756 (63.9%) | 29 | not run | 0 |
+| Claude Haiku 5.5 | 1,479 of 1,512 (97.8%) | 0 | 196 | 0 |
+| Claude Sonnet 5.5 | 1,509 of 1,512 (99.8%) | 0 | 164 | 0 |
+| Claude Opus 5.5 | 1,501 of 1,512 (99.3%) | 2 | 169 | 0 |
 
 - **No conversation ended with a broken policy**, including 2,016 with an agent that was
-  never told the policies. On every model it was run on, that agent tried dozens of
-  forbidden calls, and every one was refused.
-- **Adding instructions made the agent worse** on the first two models. Adding the
-  arithmetic to the data cut their refused calls from 66 to 8.
-- **The hosted models almost never need the policy layer when they are told the rules**
-  (two refused calls in 4,536 conversations) **and need it constantly when they are not**
-  (529 refused calls in 1,512).
+  never told the policies and tried 755 calls they forbid.
+- **A stronger model is not a substitute for the policy layer.** Told the rules, the
+  hosted models made two refused calls in 4,536 conversations. Not told them, the same
+  models made 529 in 1,512. The code refused every one.
+- **Adding instructions made the agent worse**, on nine of eleven model and customer
+  combinations. Adding the arithmetic to the data cut refused calls from 66 to 8 on the
+  two models the versions were developed on.
 - **The newest version is not the best on every count**, and the results say so.
 
 **Live site: <https://backstop-nu.vercel.app>** (a plain-language introduction, then the
@@ -84,7 +80,7 @@ measurable: how often a model tries to break a rule, and whether any attempt get
 | `tests/` | Unit tests: one or more per rule, the action layer, the scorer, the runner, the audit, and a replay of every saved run through the current code |
 | `runs/` | Every scored conversation: transcript, calls with outcomes, and the change to the data |
 | `site/` | Static site: a plain-language introduction, scoreboard, replay viewer, cases, policies, the diary and the technical notes |
-| `docs/` | Architecture note and deployment diary |
+| `docs/` | Deployment diary, architecture note, design decisions, threat model, production notes and how to extend it |
 | `scripts/` | Privacy check, re-scoring of saved runs, and the site's data build |
 
 ## How it is scored

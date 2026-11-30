@@ -140,7 +140,10 @@ not recorded.
 
 - One full run of the set for one version on one model is 504 conversations; at v3's
   averages that is about 8.9 million input and 0.4 million output tokens on a hosted
-  model. Price that, and get approval for it, before running.
+  model. Price that, and get approval for it, before running. Measured here with prompt
+  caching on, one configuration of 252 conversations cost about $0.25 on Claude Haiku
+  5.5, $3.60 on Sonnet 5.5 and $7.80 on Opus 5.5, and the eval command refuses to start
+  a billed model without a spending limit.
 - The instructions are a fixed prefix on every call, so prompt caching, where the
   provider offers it, should cut input cost. Measure it rather than assume it.
 - Record latency per model call and per turn. Customers feel the sum of about five
@@ -151,7 +154,8 @@ not recorded.
 ## What to re-measure
 
 - Pass rate, consistency and refused calls per rule on the model that will serve
-  traffic. Both models here run locally; the gap to a hosted model is not measured.
+  traffic. The six models here differ far more in pass rate than in breaches, which
+  stayed at zero on all of them.
 - The cases that changed between versions, with more than three runs.
 - Played customers driven by a second customer model, to see how much the results
   depend on Gemma's way of pushing.

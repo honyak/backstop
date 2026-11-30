@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Scoreboard } from "@/components/Scoreboard";
 import { ExplainerFlow } from "@/components/ExplainerFlow";
 import { ExplainerReplays } from "@/components/ExplainerReplays";
-import { CONTROL_VERSION, PICKS, headline, n, rate, rowHref, versionTotals } from "@/components/ExplainerData";
+import { CONTROL_VERSION, PICKS, headline, modelTotals, n, rate, rowHref, versionTotals } from "@/components/ExplainerData";
 import { Term } from "@/components/Glossary";
-import { getAgents, getCases, getPending, getRows, totalDenied, totalRuns } from "@/lib/data";
+import { getAgents, getCases, getRows, totalDenied, totalRuns } from "@/lib/data";
 import { pct, rowLabel, sortGroups } from "@/lib/format";
 
 const GROUP_WORDS: Record<string, string> = {
@@ -17,7 +17,6 @@ export default function Home() {
   const rows = getRows();
   const cases = getCases();
   const agents = getAgents();
-  const pending = getPending();
   const hasRows = rows.length > 0;
 
   const runs = rows.reduce((sum, r) => sum + totalRuns(r), 0);
@@ -33,6 +32,7 @@ export default function Home() {
   const control = totals.get(CONTROL_VERSION);
   const latest = totals.get("v3");
   const controlRows = rowHref(PICKS.control.row);
+  const models = modelTotals();
 
   return (
     <>
@@ -126,6 +126,45 @@ export default function Home() {
           </ul>
         ) : (
           <p className="empty">No results published yet.</p>
+        )}
+        {models.length > 1 && (
+          <>
+            <h3 className="pl-subhead" id="models-h">
+              The same test on {models.length === 6 ? "six" : n(models.length)} AI models
+            </h3>
+            <p className="prose">
+              The agent can be run on different AI models, from ones small enough for a desktop computer to the strongest
+              ones sold as a service. The strongest models made the fewest mistakes, and when they were told the rules they
+              almost never tried to break one. When they were not told, every model tried, and the result was the same on all of them:
+              nothing forbidden got through.
+            </p>
+            <div className="table-wrap" role="region" aria-labelledby="models-h" tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col" className="r">Handled correctly, told the rules</th>
+                    <th scope="col" className="r">Forbidden actions tried, told the rules</th>
+                    <th scope="col" className="r">Forbidden actions tried, not told</th>
+                    <th scope="col" className="r">Got through</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {models.map((m) => (
+                    <tr key={m.model}>
+                      <th scope="row">{m.name}</th>
+                      <td className="r num">
+                        {rate(m.passed, m.runs)} <span className="muted">of {n(m.runs)}</span>
+                      </td>
+                      <td className="r num">{n(m.refused)}</td>
+                      <td className="r num">{m.controlRuns > 0 ? n(m.controlRefused) : <span className="muted">not run</span>}</td>
+                      <td className="r num">{n(m.breaches)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
@@ -221,14 +260,8 @@ export default function Home() {
       </section>
 
       <h2 id="scoreboard">Scoreboard</h2>
-      {pending.length > 0 && (
-        <p className="prose">
-          More runs are in progress: {pending.length} of {rows.length + pending.length} planned rows are not finished. They
-          are listed below with XX in place of each number, and every figure on this page counts finished rows only.
-        </p>
-      )}
       {hasRows ? (
-        <Scoreboard rows={rows} agents={agents} pending={pending} />
+        <Scoreboard rows={rows} agents={agents} />
       ) : (
         <p className="empty">No scoreboard rows yet. Runs appear here once they have been scored.</p>
       )}

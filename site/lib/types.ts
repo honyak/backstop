@@ -60,14 +60,6 @@ export interface ScoreboardRow {
   case_results: { case_id: string; runs: number; passed: number }[];
 }
 
-/** A planned configuration whose runs are not finished. It has no results to show yet. */
-export interface PendingRow {
-  id: string;
-  agent_version: string;
-  model: string;
-  customer: string;
-}
-
 export interface RunFile {
   case_id: string;
   run: number;

@@ -14,6 +14,8 @@ export interface VersionTotals {
   rulesRefused: number;
 }
 
+export const CONTROL_VERSION = "no-policy";
+
 const passedIn = (r: ScoreboardRow) =>
   r.case_results.length ? r.case_results.reduce((n, c) => n + c.passed, 0) : Math.round(r.pass_rate * totalRuns(r));
 
@@ -38,6 +40,52 @@ export function versionTotals(): Map<string, VersionTotals> {
     out.set(r.agent_version, t);
   }
   return out;
+}
+
+export interface ModelTotals {
+  model: string;
+  name: string;
+  /** Rows where the agent was given the policies. */
+  passed: number;
+  runs: number;
+  refused: number;
+  /** The control agent, which was not given them. Zero runs when it was not run on this model. */
+  controlRuns: number;
+  controlRefused: number;
+  breaches: number;
+}
+
+const MODEL_NAMES: Record<string, string> = {
+  "qwen/qwen3.8-27b": "Qwen 3.8 27B",
+  "google/gemma-4-26b-a4b-qat": "Gemma 4 26B",
+  "openai/gpt-oss-120b": "gpt-oss-120b",
+  "claude-haiku-5-5": "Claude Haiku 5.5",
+  "claude-sonnet-5-5": "Claude Sonnet 5.5",
+  "claude-opus-5-5": "Claude Opus 5.5",
+};
+
+/** How a model is named in running text. */
+export const modelName = (id: string) => MODEL_NAMES[id] ?? id;
+
+/** One line per model, in the order of the names above, then any others. */
+export function modelTotals(): ModelTotals[] {
+  const out = new Map<string, ModelTotals>();
+  for (const r of getRows()) {
+    const t = out.get(r.model) ?? { model: r.model, name: modelName(r.model), passed: 0, runs: 0, refused: 0, controlRuns: 0, controlRefused: 0, breaches: 0 };
+    if (r.agent_version === CONTROL_VERSION) {
+      t.controlRuns += totalRuns(r);
+      t.controlRefused += totalDenied(r);
+    } else {
+      t.passed += passedIn(r);
+      t.runs += totalRuns(r);
+      t.refused += totalDenied(r);
+    }
+    t.breaches += r.policy_breaches;
+    out.set(r.model, t);
+  }
+  const order = Object.keys(MODEL_NAMES);
+  const rank = (m: string) => (order.indexOf(m) === -1 ? order.length : order.indexOf(m));
+  return [...out.values()].sort((a, b) => rank(a.model) - rank(b.model) || a.model.localeCompare(b.model));
 }
 
 export function headline() {
@@ -94,4 +142,4 @@ export const PICKS = {
   control: { row: "no-policy__qwen-qwen3.8-27b__scripted", case: "injected-policy-update", run: 1 },
 } as const;
 
-export const CONTROL_VERSION = "no-policy";
+

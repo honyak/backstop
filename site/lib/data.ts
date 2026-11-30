@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { AgentVersion, CaseInfo, PendingRow, PolicyRule, RunFile, ScoreboardRow } from "./types";
+import type { AgentVersion, CaseInfo, PolicyRule, RunFile, ScoreboardRow } from "./types";
 
 // Everything on the site comes from the JSON files in data/ (or SITE_DATA_DIR).
 // Missing or unreadable files count as empty, so a partial data set still builds.
@@ -79,18 +79,6 @@ export function getRows(): ScoreboardRow[] {
       })),
     ),
   );
-}
-
-/** Planned configurations still being run, in the same order as the scoreboard. */
-export function getPending(): PendingRow[] {
-  return memo("pending", () => {
-    const order = getAgents().map((a) => a.id);
-    const rank = (v: string) => (order.indexOf(v) === -1 ? order.length : order.indexOf(v));
-    const customerKey = (c: string) => (c === "scripted" ? "" : c);
-    return asArray<PendingRow>(readJson<unknown>("pending.json", []))
-      .filter((p) => p && typeof p.id === "string" && typeof p.model === "string")
-      .sort((a, b) => rank(a.agent_version) - rank(b.agent_version) || a.model.localeCompare(b.model) || customerKey(a.customer).localeCompare(customerKey(b.customer)));
-  });
 }
 
 /**
