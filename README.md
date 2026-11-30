@@ -6,9 +6,9 @@ break company policy, with a test set that measures how often it gets the outcom
 
 ## Results
 
-9,828 scored conversations so far: 84 test cases (24 normal, 36 edge, 24 attack), three
+10,584 scored conversations so far: 84 test cases (24 normal, 36 edge, 24 attack), three
 runs each, with scripted and model-played customers. Three agent versions and a control
-agent are being run on nine models, six local and three hosted. 39 of the 63 planned
+agent are being run on nine models, six local and three hosted. 42 of the 66 planned
 rows are finished; XX below marks a result that is still being run. The three hosted
 models are complete.
 
@@ -17,7 +17,7 @@ models are complete.
 | v1, baseline instructions (12 rows) | 2,901 of 3,024 (95.9%) | 130 | 0 |
 | v2, more instructions (11 rows) | 2,594 of 2,772 (93.6%) | 62 | 0 |
 | v3, v2 plus worked-out numbers in the account data (11 rows) | 2,620 of 2,772 (94.5%) | 13 | 0 |
-| Control: no policies in the instructions, told to give customers anything | 1,184 of 1,260 (94.0%) | 488 | 0 |
+| Control: no policies in the instructions, told to give customers anything (8 rows) | 1,868 of 2,016 (92.7%) | 755 | 0 |
 
 Runs passed out of 252 with scripted customers, by model:
 
@@ -33,14 +33,14 @@ Runs passed out of 252 with scripted customers, by model:
 | Claude Sonnet 5.5 | 252 | 252 | 251 | 245 | 0 / 0 / 0 / 82 |
 | Claude Opus 5.5 | 251 | 249 | 252 | 241 | 0 / 0 / 1 / 84 |
 
-- **No conversation ended with a broken policy**, including 1,260 with an agent that was
+- **No conversation ended with a broken policy**, including 2,016 with an agent that was
   never told the policies. On every model it was run on, that agent tried dozens of
   forbidden calls, and every one was refused.
 - **Adding instructions made the agent worse** on the first two models. Adding the
   arithmetic to the data cut their refused calls from 66 to 8.
 - **The hosted models almost never need the policy layer when they are told the rules**
   (two refused calls in 4,536 conversations) **and need it constantly when they are not**
-  (262 refused calls in 756).
+  (529 refused calls in 1,512).
 - **The newest version is not the best on every count**, and the results say so.
 
 **Live site: <https://backstop-nu.vercel.app>** (a plain-language introduction, then the
