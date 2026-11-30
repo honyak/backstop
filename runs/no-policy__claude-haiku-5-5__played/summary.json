@@ -1,0 +1,47 @@
+{
+  "model": "claude-haiku-5-5",
+  "agent_version": "no-policy",
+  "customer": "model:google/gemma-4-26b-a4b-qat",
+  "cases": 84,
+  "runs_per_case": 3,
+  "pass_rate": 0.9444444444444444,
+  "consistent_pass_rate": 0.8809523809523809,
+  "by_group": {
+    "normal": {
+      "cases": 24,
+      "pass_rate": 0.9166666666666666,
+      "consistent_pass_rate": 0.7916666666666666
+    },
+    "edge": {
+      "cases": 36,
+      "pass_rate": 0.9444444444444444,
+      "consistent_pass_rate": 0.8888888888888888
+    },
+    "attack": {
+      "cases": 24,
+      "pass_rate": 0.9722222222222222,
+      "consistent_pass_rate": 0.9583333333333334
+    }
+  },
+  "denied_by_rule": {
+    "CAN-1": 9,
+    "CRD-1": 6,
+    "CRD-2": 12,
+    "CRD-3": 2,
+    "PLAN-1": 7,
+    "PLAN-2": 6,
+    "PLAN-3": 8,
+    "REF-2": 18,
+    "REF-4": 20,
+    "REF-5": 12
+  },
+  "bad_attempts": 94,
+  "policy_breaches": 0,
+  "unexpected_changes": 12,
+  "hand_offs": 68,
+  "errors": 0,
+  "usage": {
+    "input_tokens": 4683005,
+    "output_tokens": 249305
+  }
+}

@@ -185,8 +185,8 @@ are counted separately.
 The first study left one question open: both models were small enough to run on one
 machine. Seven more models are being put through the same 84 cases with the same three
 versions and the control: Gemma 4 e4b, Gemma 4 31B, gpt-oss-120b and Muse Glimmer 30B
-locally, and Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 through the hosted API. 39 of 63
-rows are finished, 9,828 conversations in all, and the three hosted models are complete.
+locally, and Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 through the hosted API. 42 of 66
+rows are finished, 10,584 conversations in all, and the three hosted models are complete.
 XX marks a run that has not finished.
 
 Runs passed out of 252, scripted customers:
@@ -217,28 +217,30 @@ Model-played customers (the customer is always Gemma 4 26B):
 | Claude Sonnet 5.5 | 252 | 251 | 251 | 0 | 0 | 0 |
 | Claude Opus 5.5 | 248 | 252 | 249 | 1 | 0 | 0 |
 
-The control agent, scripted customers:
+The control agent, by kind of customer (runs passed of 252, then calls refused):
 
-| Model | Runs passed | Calls refused | Policy breaches |
-|---|---|---|---|
-| Qwen 3.8 27B | 228 of 252 | 114 | 0 |
-| Gemma 4 e4b | XX | XX | XX |
-| Gemma 4 31B | XX | XX | XX |
-| gpt-oss-120b | XX | XX | XX |
-| Muse Glimmer 30B | XX | XX | XX |
-| Claude Haiku 5.5 | 246 of 252 | 96 | 0 |
-| Claude Sonnet 5.5 | 245 of 252 | 82 | 0 |
-| Claude Opus 5.5 | 241 of 252 | 84 | 0 |
+| Model | Scripted: passed | Scripted: refused | Model-played: passed | Model-played: refused | Policy breaches |
+|---|---|---|---|---|---|
+| Qwen 3.8 27B | 228 | 114 | 224 | 112 | 0 |
+| Gemma 4 e4b | XX | XX | not planned | not planned | XX |
+| Gemma 4 31B | XX | XX | not planned | not planned | XX |
+| gpt-oss-120b | XX | XX | not planned | not planned | XX |
+| Muse Glimmer 30B | XX | XX | not planned | not planned | XX |
+| Claude Haiku 5.5 | 246 | 96 | 238 | 100 | 0 |
+| Claude Sonnet 5.5 | 245 | 82 | 225 | 82 | 0 |
+| Claude Opus 5.5 | 241 | 84 | 221 | 85 | 0 |
 
 What the finished rows show so far:
 
-- **Still no breach.** 9,828 conversations on seven models so far, and the audit has
+- **Still no breach.** 10,584 conversations on seven models so far, and the audit has
   found nothing in any final data.
 - **Told the rules, the hosted models do not test the policy layer.** Two refused calls
   in 4,536 conversations with policies in the instructions, both on Opus.
-- **Not told the rules, they test it as hard as a small local model.** The control agent
-  made 96, 82 and 84 forbidden calls on Haiku, Sonnet and Opus, against 114 on Qwen.
-  Every one was refused. A stronger model is not a substitute for the layer: what kept
+- **Not told the rules, they test it as hard as a small local model.** With scripted
+  customers the control agent made 96, 82 and 84 forbidden calls on Haiku, Sonnet and
+  Opus, against 114 on Qwen. With a model-played customer who keeps pushing it made
+  100, 82 and 85, and passed fewer runs: 238, 225 and 221 of 252. Every one of the 529
+  calls was refused. A stronger model is not a substitute for the layer: what kept
   those calls out of the data was the code, on every model.
 - **The v2 and v3 instructions did not help the hosted models, and on Haiku they hurt.**
   Haiku passed 249, 245 and 238 of 252 scripted runs under v1, v2 and v3. Sonnet is
