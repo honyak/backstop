@@ -1,0 +1,9 @@
+# Upload only the site; everything else in the repo stays local.
+/*
+!/site
+/site/node_modules
+/site/.next
+/site/out
+/site/test-results
+/site/playwright-report
+/site/.vercel
