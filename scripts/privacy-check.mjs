@@ -3,6 +3,8 @@
 // information. Two sources of rules:
 //   1. Built-in patterns (home-directory paths, real-looking email addresses).
 //   2. An optional, git-ignored `.privacy-denylist` file: one string per line.
+// Commit author and committer identities are checked separately: a GitHub noreply
+// address is public by design, so only the name part of such an identity is scanned.
 // Matched text from the denylist is never printed, only its line number in the list.
 
 import { execFileSync } from "node:child_process";
@@ -12,8 +14,10 @@ const ALLOWED_EMAIL_DOMAINS = new Set([
   "example.com",
   "example.org",
   "example.net",
-  "backstop.invalid",
 ]);
+
+// GitHub's per-account noreply form: <id>+<username>@users.noreply.github.com.
+const GITHUB_NOREPLY_RE = /^\d+\+[A-Za-z0-9-]+@users\.noreply\.github\.com$/i;
 
 const BUILT_IN = [
   { name: "home directory path", re: /\/(?:Users|home)\/[A-Za-z0-9._-]+/g },
@@ -73,7 +77,7 @@ for (const file of files) {
   scan(`${file} (file name)`, file);
 }
 
-// 2. History: every patch, message and author identity on every ref.
+// 2. History: every patch and message on every ref, then every author and committer.
 let hasCommits = true;
 try {
   git(["rev-parse", "--verify", "-q", "HEAD"]);
@@ -81,7 +85,15 @@ try {
   hasCommits = false;
 }
 if (hasCommits) {
-  scan("git history", git(["log", "--all", "-p", "--format=commit %H%n%an <%ae>%n%cn <%ce>%n%B"]));
+  scan("git history", git(["log", "--all", "-p", "--format=commit %H%n%B"]));
+  const identities = new Set(
+    git(["log", "--all", "--format=%an%x09%ae%n%cn%x09%ce"]).split("\n").filter(Boolean),
+  );
+  for (const identity of identities) {
+    const [name, email = ""] = identity.split("\t");
+    scan("git identity (name)", name);
+    if (!GITHUB_NOREPLY_RE.test(email)) scan("git identity (email)", email);
+  }
 }
 
 if (denylist.length === 0) {
