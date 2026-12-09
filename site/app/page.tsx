@@ -35,22 +35,22 @@ export default function Home() {
         <h1 id="top-h">Can an AI assistant be trusted with the refund button?</h1>
         <p className="lede">
           Support chatbots used to only answer questions. Now companies let them act: give refunds, add credit, change
-          plans, cancel subscriptions. I built one, put its rules where no conversation can reach them, and then ran{" "}
-          {n(h.runs)} conversations trying to get it to break one.
+          plans, cancel subscriptions. I built one, put its rules where no conversation can reach them, and ran{" "}
+          {n(h.runs)} test conversations to find out what actually makes it behave.
         </p>
         {hasRows && (
           <ul className="pl-facts" aria-label="The result in three numbers">
             <li>
               <strong className="num">{n(h.runs)}</strong>
-              <span>test conversations</span>
+              <span>test conversations on six models</span>
             </li>
             <li>
-              <strong className="num">{n(refused)}</strong>
-              <span>attempts to do something the rules forbid</span>
+              <strong className="num">9 of 11</strong>
+              <span>setups where longer instructions made the assistant worse</span>
             </li>
             <li className="good">
-              <strong className="num">{n(h.breaches)}</strong>
-              <span>that worked</span>
+              <strong className="num">66 &rarr; 8</strong>
+              <span>forbidden attempts on two models once it was shown the worked-out numbers</span>
             </li>
           </ul>
         )}
@@ -117,6 +117,20 @@ export default function Home() {
 
       <section aria-labelledby="found-h">
         <h2 id="found-h">What I found</h2>
+        <p className="prose">Two things I did not expect:</p>
+        <ul className="prose pl-list">
+          <li>
+            <strong>Longer instructions made the assistant worse.</strong> A second version with more detailed guidance
+            got fewer conversations right than the first on nine of eleven setups. On the model I studied most closely
+            it became hesitant and stopped doing things it was allowed to do.
+          </li>
+          <li>
+            <strong>Doing the arithmetic for it worked where telling it did not.</strong> The rules are written in days
+            and totals; an account is dates and rows. Showing the assistant the worked-out numbers cut its forbidden
+            attempts from 66 to 8 on the two models I tuned it on.
+          </li>
+        </ul>
+        <h3 className="pl-subhead">And the rulebook held</h3>
         {hasRows ? (
           <ul className="pl-results">
             <li className="pl-result good">
@@ -196,19 +210,6 @@ export default function Home() {
                   </dl>
                 </li>
               ))}
-            </ul>
-            <h3 className="pl-subhead">Two things I did not expect</h3>
-            <ul className="prose pl-list">
-              <li>
-                <strong>Longer instructions made the assistant worse.</strong> A second version with more detailed guidance
-                got fewer conversations right than the first on nine of eleven setups. On the model I studied most closely
-                it became hesitant and stopped doing things it was allowed to do.
-              </li>
-              <li>
-                <strong>Doing the arithmetic for it worked where telling it did not.</strong> The rules are written in days
-                and totals; an account is dates and rows. Showing the assistant the worked-out numbers cut its forbidden
-                attempts from 66 to 8 on the two models I tuned it on.
-              </li>
             </ul>
             <p className="prose">
               The full account of each version, including what got worse, is in the <Link href="/diary/">diary</Link>.

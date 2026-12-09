@@ -401,7 +401,7 @@ select { padding-right: 8px; min-width: 150px; }
 .pl-facts { list-style: none; margin: 20px 0 14px; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr; }
 .pl-facts li { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius); }
 .pl-facts li.good { border-left-color: var(--pass); }
-.pl-facts strong { font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.02em; min-width: 4.2ch; }
+.pl-facts strong { font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.02em; min-width: 4.2ch; white-space: nowrap; flex-shrink: 0; }
 .pl-facts li.good strong { color: var(--pass); }
 .pl-facts span { color: var(--muted); font-size: 0.95rem; }
 @media (min-width: 720px) {
