@@ -50,7 +50,7 @@ export default function Home() {
             </li>
             <li className="good">
               <strong className="num">66 &rarr; 8</strong>
-              <span>forbidden attempts on two models once it was shown the worked-out numbers</span>
+              <span>forbidden attempts on two models once the account data listed days since each payment</span>
             </li>
           </ul>
         )}
@@ -125,9 +125,11 @@ export default function Home() {
             it became hesitant and stopped doing things it was allowed to do.
           </li>
           <li>
-            <strong>Doing the arithmetic for it worked where telling it did not.</strong> The rules are written in days
-            and totals; an account is dates and rows. Showing the assistant the worked-out numbers cut its forbidden
-            attempts from 66 to 8 on the two models I tuned it on.
+            <strong>Doing the date math for it worked where telling it did not.</strong> The rules count days and
+            totals (refunds only within 30 days, one refund a year), but an account is just a list of dates and payments,
+            so the assistant had to work those out itself and sometimes got them wrong. Once the account data also listed
+            the answers (days since each payment, refunds in the past year), its forbidden attempts on the two models I
+            tuned it on fell from 66 to 8.
           </li>
         </ul>
         <h3 className="pl-subhead">And the rulebook held</h3>
